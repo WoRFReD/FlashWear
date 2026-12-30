@@ -157,10 +157,12 @@ class GestureWakeService : Service(), SensorEventListener {
         try {
             @Suppress("DEPRECATION")
             val wl = powerManager.newWakeLock(
-                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                PowerManager.FULL_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
                 "FlashWear:GestureWake"
             )
-            wl.acquire(1500L)
+            wl.acquire(3000L)
         } catch (_: Exception) {
         }
     }

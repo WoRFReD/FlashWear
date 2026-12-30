@@ -66,6 +66,10 @@ class PhoneAlarmListenerService : WearableListenerService() {
                 WearBridgeClient.setGestureConfig(this, mode, sens)
                 WearBridgeClient.updateStatus("Gestos: $mode")
             }
+            WearBridgeClient.PATH_GESTURE_RECORD -> {
+                val label = String(messageEvent.data, Charsets.UTF_8).ifBlank { "Gesto" }
+                GestureRecorder.startCapture(this, label, 3200L)
+            }
         }
     }
 

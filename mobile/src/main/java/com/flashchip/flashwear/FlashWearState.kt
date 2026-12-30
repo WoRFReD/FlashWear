@@ -45,6 +45,7 @@ object FlashWearState {
     const val PATH_DIAG_REQUEST = "/flashwear/diag_request"
     const val PATH_DIAG_TRANSFER = "/flashwear/diag_transfer"
     const val PATH_GESTURE_CONFIG = "/flashwear/gesture_config"
+    const val PATH_GESTURE_RECORD = "/flashwear/gesture_record"
 
     private const val KEY_GESTURE_MODE = "gesture_mode"
     private const val KEY_GESTURE_SENS = "gesture_sens"

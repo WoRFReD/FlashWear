@@ -34,6 +34,10 @@ object WatchDiagnostics {
         WearBridgeClient.getRecentEvents().forEach { sb.appendLine(it) }
         sb.appendLine()
 
+        sb.appendLine("=== CAPTURA DE GESTO PERSONALIZADO ===")
+        sb.appendLine(GestureRecorder.getLastCaptureReport())
+        sb.appendLine()
+
         sb.appendLine("=== SENSORES HARDWARE (wakeUp / consumo mA) ===")
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val sensors = sm.getSensorList(Sensor.TYPE_ALL)

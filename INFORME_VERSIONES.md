@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.05 (2026-12-31)
+- 🔴 `[CORRECCION]` Corregido el encendido a "media luz" al detectar un gesto: `GestureWakeService` ahora usa `FULL_WAKE_LOCK | ACQUIRE_CAUSES_WAKEUP | ON_AFTER_RELEASE` (3s) para despertar siempre la pantalla a brillo completo y respetar el tiempo de apagado normal del reloj.
+- 🟢 `[NUEVA_FUNCION]` Grabador de gestos personalizado (`GestureRecorder`): botones **Capturar 2x Giro** y **Capturar Manga** en el móvil que vibran el reloj (1 vibración = empieza, 2 = fin), graban 3,2 s de acelerómetro y giroscopio (25 Hz) y guardan automáticamente `FlashWear_diagnostico.txt` en Descargas.
+
 ## v1.04 (2026-12-30)
 - 🔵 `[OPTIMIZACION]` Transferencia Bluetooth de `FlashWear-wear.apk` (Móvil → Reloj) migrada a `ChannelClient.sendFile()` + `receiveFile()` + `onInputClosed()` para evitar cierres prematuros del canal al enviar APKs grandes (~11 MB).
 - 🟢 `[NUEVA_FUNCION]` Instalador inicial local para Windows (`installer-win/FlashWear_Installer.exe`) para emparejar e instalar la primera vez en móvil y reloj sin comandos.
