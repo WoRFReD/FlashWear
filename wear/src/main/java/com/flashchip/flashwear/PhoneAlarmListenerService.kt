@@ -76,17 +76,25 @@ class PhoneAlarmListenerService : WearableListenerService() {
                 try {
                     WearBridgeClient.updateStatus("Recibiendo APK...")
                     val apkFile = File(cacheDir, "FlashWear-wear-update.apk")
+                    if (apkFile.exists()) apkFile.delete()
                     val cc = Wearable.getChannelClient(this@PhoneAlarmListenerService)
-                    val input = cc.getInputStream(channel).await()
-                    input.use { ins ->
-                        FileOutputStream(apkFile).use { fos ->
-                            ins.copyTo(fos)
-                        }
-                    }
-                    cc.close(channel).await()
-                    WearBridgeClient.updateStatus("Instalando actualización...")
+                    cc.receiveFile(channel, Uri.fromFile(apkFile), false).await()
+                } catch (e: Exception) {
+                    WearBridgeClient.updateStatus("Error recibiendo APK: ${e.message}")
+                }
+            }
+        }
+    }
+
+    override fun onInputClosed(channel: ChannelClient.Channel, closeReason: Int, appSpecificErrorCode: Int) {
+        super.onInputClosed(channel, closeReason, appSpecificErrorCode)
+        if (channel.path == WearBridgeClient.PATH_APK_TRANSFER) {
+            val apkFile = File(cacheDir, "FlashWear-wear-update.apk")
+            if (apkFile.exists() && apkFile.length() > 100_000L) {
+                WearBridgeClient.updateStatus("Abriendo instalador...")
+                try {
                     val uri: Uri = FileProvider.getUriForFile(
-                        this@PhoneAlarmListenerService,
+                        this,
                         "$packageName.fileprovider",
                         apkFile
                     )
@@ -96,8 +104,10 @@ class PhoneAlarmListenerService : WearableListenerService() {
                     }
                     startActivity(installIntent)
                 } catch (e: Exception) {
-                    WearBridgeClient.updateStatus("Error APK: ${e.message}")
+                    WearBridgeClient.updateStatus("Error instalador: ${e.message}")
                 }
+            } else {
+                WearBridgeClient.updateStatus("APK incompleta (${apkFile.length()} B)")
             }
         }
     }

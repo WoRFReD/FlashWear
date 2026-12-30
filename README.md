@@ -17,6 +17,7 @@ Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://yout
 
 | Versión | Fecha | Cambios |
 | :--- | :--- | :--- |
+| **1.04** | 2026-12-30 | 🔵 Transferencia Bluetooth Móvil → Reloj blindada con `ChannelClient.sendFile/receiveFile` para actualizaciones OTA fiables sin cortes. |
 | **1.03** | 2026-12-30 | 🟢 Actualizador **OTA desde GitHub Releases** (`WoRFReD/FlashWear`), **APK única** con `FlashWear-wear.apk` embebida y envío al reloj por Bluetooth (`ChannelClient`), **Gestos de encendido** (Doble giro / Sacudida+inclinación) y **botón Guardar log `.txt`** con sensores y apps del reloj. |
 | **1.02** | 2026-12-29 | 🟢 Control remoto de cámara completo con **CameraX**: vista previa en vivo en el reloj, disparador de foto con temporizador (`0s/3s/5s`), vídeo HD, cambio de cámara, flash y zoom `+/-`. |
 | **1.01** | 2026-12-29 | 🟢 Renombrado a **FlashWear** (`com.flashchip.flashwear`), añadida sincronización bidireccional de **No molestar (DND)** Móvil ↔ Reloj con protección anti-bucle y pie de página **FlashChip**. |

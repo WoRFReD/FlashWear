@@ -33,19 +33,19 @@ object WearApkPusher {
             if (nodes.isEmpty()) {
                 return@withContext Result.failure(Exception("No hay ningún reloj conectado"))
             }
-            onStatus("Enviando FlashWear-wear.apk al reloj...")
-            val bytes = context.assets.open(ASSET_WEAR_APK).use { it.readBytes() }
+            onStatus("Preparando FlashWear-wear.apk...")
+            val tempApk = File(context.cacheDir, "FlashWear-wear-push.apk")
+            context.assets.open(ASSET_WEAR_APK).use { ins ->
+                FileOutputStream(tempApk).use { fos -> ins.copyTo(fos) }
+            }
+            val fileUri = android.net.Uri.fromFile(tempApk)
             val cc = Wearable.getChannelClient(context)
+            onStatus("Enviando ${tempApk.length() / 1024} KB al reloj por Bluetooth...")
             for (node in nodes) {
                 val channel = cc.openChannel(node.id, FlashWearState.PATH_APK_TRANSFER).await()
-                val os = cc.getOutputStream(channel).await()
-                os.use {
-                    it.write(bytes)
-                    it.flush()
-                }
-                cc.close(channel).await()
+                cc.sendFile(channel, fileUri).await()
             }
-            onStatus("APK enviada (${bytes.size / 1024} KB). Acepta 'Actualizar' en el reloj.")
+            onStatus("Transferencia iniciada (${tempApk.length() / 1024} KB). En unos segundos aparecerá 'Actualizar' en el reloj.")
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

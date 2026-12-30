@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.04 (2026-12-30)
+- 🔵 `[OPTIMIZACION]` Transferencia Bluetooth de `FlashWear-wear.apk` (Móvil → Reloj) migrada a `ChannelClient.sendFile()` + `receiveFile()` + `onInputClosed()` para evitar cierres prematuros del canal al enviar APKs grandes (~11 MB).
+- 🟢 `[NUEVA_FUNCION]` Instalador inicial local para Windows (`installer-win/FlashWear_Installer.exe`) para emparejar e instalar la primera vez en móvil y reloj sin comandos.
+
 ## v1.03 (2026-12-30)
 - 🟢 `[NUEVA_FUNCION]` Actualizador **OTA desde GitHub Releases** (`WoRFReD/FlashWear`) con descarga con barra de progreso e instalación vía `FileProvider`.
 - 🟢 `[NUEVA_FUNCION]` **APK única (`FlashWear.apk`)** con `FlashWear-wear.apk` embebida en `assets/`, envío al reloj por Bluetooth (`ChannelClient`) para actualizar sin PC y botón para extraer la APK del reloj a Descargas.

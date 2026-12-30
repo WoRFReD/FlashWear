@@ -11,3 +11,4 @@ logs/
 *.apk
 mobile/src/main/assets/FlashWear-wear.apk
 flashchip-master.jks
+installer-win/
