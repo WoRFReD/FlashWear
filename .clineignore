@@ -1,0 +1,12 @@
+.gradle/
+build/
+mobile/build/
+wear/build/
+.idea/
+*.iml
+local.properties
+.cxx/
+captures/
+logs/
+*.apk
+*.jks

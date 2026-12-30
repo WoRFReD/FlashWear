@@ -1,0 +1,13 @@
+.gradle/
+build/
+mobile/build/
+wear/build/
+.idea/
+*.iml
+local.properties
+.cxx/
+captures/
+logs/
+*.apk
+mobile/src/main/assets/FlashWear-wear.apk
+flashchip-master.jks

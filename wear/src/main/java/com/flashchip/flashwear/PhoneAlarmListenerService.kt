@@ -1,0 +1,163 @@
+package com.flashchip.flashwear
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.FileProvider
+import com.google.android.gms.wearable.ChannelClient
+import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.WearableListenerService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.io.File
+import java.io.FileOutputStream
+
+class PhoneAlarmListenerService : WearableListenerService() {
+
+    override fun onMessageReceived(messageEvent: MessageEvent) {
+        when (messageEvent.path) {
+            WearBridgeClient.PATH_ALARM_START -> {
+                val raw = String(messageEvent.data, Charsets.UTF_8)
+                val parts = raw.split("|", limit = 2)
+                val title = parts.getOrNull(0)?.ifBlank { "Alarma" } ?: "Alarma"
+                val subtitle = parts.getOrNull(1).orEmpty()
+                triggerWatchAlarm(title, subtitle)
+            }
+            WearBridgeClient.PATH_ALARM_STOP -> {
+                WearBridgeClient.cancelAlarmNotification(this)
+                val stopIntent = Intent(WearBridgeClient.ACTION_STOP_RING).setPackage(packageName)
+                sendBroadcast(stopIntent)
+                WearBridgeClient.updateStatus("Alarma detenida")
+            }
+            WearBridgeClient.PATH_DND_SET -> {
+                val payload = String(messageEvent.data, Charsets.UTF_8).trim()
+                val enable = payload == "1" || payload.equals("true", ignoreCase = true)
+                WearBridgeClient.applyRemoteDndToWatch(this, enable)
+            }
+            WearBridgeClient.PATH_PONG -> {
+                WearBridgeClient.updateStatus("Conexión OK (Pong)")
+            }
+            WearBridgeClient.PATH_CAM_FRAME -> {
+                WearBridgeClient.updateCamFrame(messageEvent.data)
+            }
+            WearBridgeClient.PATH_CAM_STATE -> {
+                WearBridgeClient.updateCamState(String(messageEvent.data, Charsets.UTF_8))
+            }
+            WearBridgeClient.PATH_CAM_SAVED -> {
+                WearBridgeClient.setCamToast(String(messageEvent.data, Charsets.UTF_8))
+            }
+            WearBridgeClient.PATH_DIAG_REQUEST -> {
+                WearBridgeClient.logWatchEvent("Diagnóstico solicitado por el móvil")
+                WearBridgeClient.sendDiagnosticReport(this)
+            }
+            WearBridgeClient.PATH_GESTURE_CONFIG -> {
+                val raw = String(messageEvent.data, Charsets.UTF_8)
+                val parts = raw.split("|")
+                val mode = parts.getOrNull(0) ?: GestureWakeService.MODE_OFF
+                val sens = parts.getOrNull(1)?.toIntOrNull() ?: 1
+                WearBridgeClient.setGestureConfig(this, mode, sens)
+                WearBridgeClient.updateStatus("Gestos: $mode")
+            }
+        }
+    }
+
+    override fun onChannelOpened(channel: ChannelClient.Channel) {
+        super.onChannelOpened(channel)
+        if (channel.path == WearBridgeClient.PATH_APK_TRANSFER) {
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    WearBridgeClient.updateStatus("Recibiendo APK...")
+                    val apkFile = File(cacheDir, "FlashWear-wear-update.apk")
+                    val cc = Wearable.getChannelClient(this@PhoneAlarmListenerService)
+                    val input = cc.getInputStream(channel).await()
+                    input.use { ins ->
+                        FileOutputStream(apkFile).use { fos ->
+                            ins.copyTo(fos)
+                        }
+                    }
+                    cc.close(channel).await()
+                    WearBridgeClient.updateStatus("Instalando actualización...")
+                    val uri: Uri = FileProvider.getUriForFile(
+                        this@PhoneAlarmListenerService,
+                        "$packageName.fileprovider",
+                        apkFile
+                    )
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(installIntent)
+                } catch (e: Exception) {
+                    WearBridgeClient.updateStatus("Error APK: ${e.message}")
+                }
+            }
+        }
+    }
+
+    private fun triggerWatchAlarm(title: String, subtitle: String) {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            @Suppress("DEPRECATION")
+            val wl = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "FlashWear:AlarmWakeLock"
+            )
+            wl.acquire(5_000L)
+        } catch (_: Exception) {
+        }
+
+        val ringIntent = Intent(this, AlarmRingActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(AlarmRingActivity.EXTRA_TITLE, title)
+            putExtra(AlarmRingActivity.EXTRA_SUBTITLE, subtitle)
+        }
+
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            ringIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = NotificationChannel(
+            WearBridgeClient.CHANNEL_ID,
+            "Alarmas sincronizadas",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Alertas de alarma recibidas desde el móvil"
+            enableVibration(true)
+            setBypassDnd(true)
+        }
+        nm.createNotificationChannel(channel)
+
+        val notification = NotificationCompat.Builder(this, WearBridgeClient.CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(subtitle.ifBlank { "Alarma sonando en el móvil" })
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
+            .setContentIntent(fullScreenPendingIntent)
+            .build()
+
+        nm.notify(WearBridgeClient.ALARM_NOTIFICATION_ID, notification)
+
+        try {
+            startActivity(ringIntent)
+        } catch (_: Exception) {
+        }
+    }
+}

@@ -1,0 +1,23 @@
+# FlashWear
+
+Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://youtube.com/@flashchiped`) para recuperar en teléfonos Android no-Samsung (como Motorola) las funciones perdidas de tu **Samsung Galaxy Watch**:
+
+- **Alarmas de Reloj de Google en el Galaxy Watch:** pantalla completa con vibración continua y botones reales de **Posponer** y **Parar** sincronizados con el móvil.
+- **No molestar (DND) bidireccional:** activar o desactivar *No molestar* en el móvil lo aplica al instante en el reloj, y viceversa, con protección anti-bucle.
+- **Control remoto de cámara en vivo:** vista previa en directo en la pantalla circular del reloj, foto con temporizador (`0s / 3s / 5s`), grabación de vídeo HD, cambio de cámara trasera/frontal, control de flash (`OFF/AUTO/ON`) y zoom (`+/-`), guardando en `DCIM/FlashWear`.
+- **Gestos de encendido de pantalla:** *Doble giro de muñeca* y *Sacudida + inclinación (sacar de la manga)* con sensibilidad ajustable (Baja/Media/Alta) desde el móvil.
+- **APK única + OTA GitHub:** `FlashWear.apk` lleva incrustada `FlashWear-wear.apk` para actualizar el reloj por Bluetooth sin PC, y actualiza automáticamente desde GitHub Releases (`WoRFReD/FlashWear`).
+- **Exportador de diagnóstico (`.txt`):** guarda sensores hardware y apps del reloj en `Descargas/FlashWear_diagnostico.txt`.
+
+## Entregables
+- `FlashWear.apk` — APK única para el teléfono Android (incluye `FlashWear-wear.apk` embebida).
+- `FlashWear-wear.apk` — APK independiente para el Samsung Galaxy Watch (Wear OS).
+
+## Changelog
+
+| Versión | Fecha | Cambios |
+| :--- | :--- | :--- |
+| **1.03** | 2026-12-30 | 🟢 Actualizador **OTA desde GitHub Releases** (`WoRFReD/FlashWear`), **APK única** con `FlashWear-wear.apk` embebida y envío al reloj por Bluetooth (`ChannelClient`), **Gestos de encendido** (Doble giro / Sacudida+inclinación) y **botón Guardar log `.txt`** con sensores y apps del reloj. |
+| **1.02** | 2026-12-29 | 🟢 Control remoto de cámara completo con **CameraX**: vista previa en vivo en el reloj, disparador de foto con temporizador (`0s/3s/5s`), vídeo HD, cambio de cámara, flash y zoom `+/-`. |
+| **1.01** | 2026-12-29 | 🟢 Renombrado a **FlashWear** (`com.flashchip.flashwear`), añadida sincronización bidireccional de **No molestar (DND)** Móvil ↔ Reloj con protección anti-bucle y pie de página **FlashChip**. |
+| **1.00** | 2026-12-29 | 🟢 Lanzamiento inicial (*ClockBitG*): módulos `:mobile` y `:wear`, puente de alarmas de Reloj de Google hacia Galaxy Watch con botones Parar/Posponer. |

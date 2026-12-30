@@ -1,0 +1,20 @@
+# Informe de Versiones — FlashWear
+
+## v1.03 (2026-12-30)
+- 🟢 `[NUEVA_FUNCION]` Actualizador **OTA desde GitHub Releases** (`WoRFReD/FlashWear`) con descarga con barra de progreso e instalación vía `FileProvider`.
+- 🟢 `[NUEVA_FUNCION]` **APK única (`FlashWear.apk`)** con `FlashWear-wear.apk` embebida en `assets/`, envío al reloj por Bluetooth (`ChannelClient`) para actualizar sin PC y botón para extraer la APK del reloj a Descargas.
+- 🟢 `[NUEVA_FUNCION]` **Gestos de encendido de pantalla** en el reloj (`GestureWakeService`): *Doble giro* y *Sacudida + inclinación (sacar de manga)* con sensibilidad Baja/Media/Alta configurable desde el móvil.
+- 🟢 `[NUEVA_FUNCION]` **Botón Guardar log (`.txt`)** (`WatchDiagnostics`): recoge sensores hardware (`wakeUp`, consumo mA) y paquetes instalados del reloj y guarda `Descargas/FlashWear_diagnostico.txt` con botón Compartir.
+
+## v1.02 (2026-12-29)
+- 🟢 `[NUEVA_FUNCION]` Control remoto de cámara con **CameraX** en el móvil (`CameraRemoteActivity`) y visor en vivo en el reloj (`CameraWatchActivity`).
+- 🟢 `[NUEVA_FUNCION]` Vista previa en directo JPEG (~4-5 fps) adaptada a la pantalla circular del Galaxy Watch, disparador de foto con temporizador (`0s/3s/5s` con cuenta atrás), grabación de vídeo HD, cambio de cámara trasera/frontal, flash (`OFF/AUTO/ON`), zoom (`+/-`) y apertura remota automática de la cámara del móvil.
+- 🟡 `[INTERFAZ]` Acceso directo **Cámara** en la pantalla principal del reloj y botón **Abrir cámara remota** en el móvil.
+
+## v1.01 (2026-12-29)
+- 🟢 `[NUEVA_FUNCION]` Sincronización bidireccional de **No molestar (DND)** entre el teléfono Motorola y el Galaxy Watch mediante `NotificationListenerService` (`onInterruptionFilterChanged`) + `NotificationManager.setInterruptionFilter` con protección anti-bucle de 3 segundos.
+- 🟡 `[INTERFAZ]` Renombrado completo de la suite a **FlashWear** (`com.flashchip.flashwear`), nuevo icono con rayo FlashChip, interruptor de sincronización DND y pie de página oficial **FlashChip** (`by WoRFReD • youtube.com/@flashchiped`).
+- 🔵 `[OPTIMIZACION]` Unificación de alarmas y No molestar en una sola conexión Wear OS Data Layer para minimizar consumo de batería.
+
+## v1.00 (2026-12-29)
+- 🟢 `[NUEVA_FUNCION]` Lanzamiento inicial (*ClockBitG*): detección de alarmas de Reloj de Google en el móvil y pantalla circular de alarma con vibración continua y botones Posponer/Parar en Galaxy Watch.
