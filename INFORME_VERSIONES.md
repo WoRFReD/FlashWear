@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.06 (2026-12-31)
+- 🔵 `[OPTIMIZACION]` Calibración quirúrgica de **Doble Giro** (máquina de estados de 4 alternancias en `gx`: `- → + → - → +` con picos reales `-7.5 / +11.5 rad/s` en <500ms entre fases) y **Sacudida Manga** (tirón `ax < -9.5` + `gx > 7` + `gz > 4.2` seguido de posición mirando esfera `ay > 3.5, az > 4.5`) basada en las capturas reales del reloj del usuario.
+- 🟢 `[NUEVA_FUNCION]` Grabador de gestos multi-repetición **x3** (`GestureRecorder`): 1 vibración = hacer gesto, 2 vibraciones = parar + pausa 1s, repetido 3 veces en el mismo log `.txt`.
+
 ## v1.05 (2026-12-31)
 - 🔴 `[CORRECCION]` Corregido el encendido a "media luz" al detectar un gesto: `GestureWakeService` ahora usa `FULL_WAKE_LOCK | ACQUIRE_CAUSES_WAKEUP | ON_AFTER_RELEASE` (3s) para despertar siempre la pantalla a brillo completo y respetar el tiempo de apagado normal del reloj.
 - 🟢 `[NUEVA_FUNCION]` Grabador de gestos personalizado (`GestureRecorder`): botones **Capturar 2x Giro** y **Capturar Manga** en el móvil que vibran el reloj (1 vibración = empieza, 2 = fin), graban 3,2 s de acelerómetro y giroscopio (25 Hz) y guardan automáticamente `FlashWear_diagnostico.txt` en Descargas.

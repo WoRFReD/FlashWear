@@ -68,7 +68,7 @@ class PhoneAlarmListenerService : WearableListenerService() {
             }
             WearBridgeClient.PATH_GESTURE_RECORD -> {
                 val label = String(messageEvent.data, Charsets.UTF_8).ifBlank { "Gesto" }
-                GestureRecorder.startCapture(this, label, 3200L)
+                GestureRecorder.startCapture(this, label, 2600L, 3)
             }
         }
     }

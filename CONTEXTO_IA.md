@@ -1,4 +1,4 @@
-# FlashWear (v1.05)
+# FlashWear (v1.06)
 - **Propósito:** Suite puente Móvil + Wear OS (by WoRFReD · FlashChip) para Galaxy Watch en móviles no-Samsung: Alarmas de Reloj de Google, No molestar bidireccional (DND), Cámara Remota en vivo, Gestos de encendido y OTA GitHub con APK única.
 - **Ruta:** `C:\APPs_Atigravity\APKs_Galaxy_Wearable\FlashWear` · **GitHub:** `https://github.com/WoRFReD/FlashWear`
 - **Stack:** Kotlin 1.9.22, Jetpack Compose (BOM 2024.02.01), Material 3, CameraX `1.3.1`, Play Services Wearable (`18.1.0`), `minSdk = 26`, `compileSdk/targetSdk = 34`, JDK 17, Gradle 8.6. Instalador inicial Windows: C# WPF .NET 8 (`installer-win/FlashWear_Installer.exe`, local, fuera de GitHub).
@@ -15,5 +15,5 @@
 - `installer-win/FlashWear_Installer.exe`: instalador Windows 1-clic (solo 1ª vez) por ADB Wi-Fi/USB que descarga la última Release de GitHub, instala en móvil+reloj y concede permisos.
 
 ## Último cambio y pendiente
-- **v1.05:** Corregida media luz al despertar por gesto (`FULL_WAKE_LOCK | ON_AFTER_RELEASE`) y añadido `GestureRecorder` (captura 3,2 s de acelerómetro/giroscopio desde el móvil con exportación automática a `.txt`).
-- **Pendiente:** Analizar las capturas reales de gestos del usuario para calibrar umbrales exactos y usar `wrist_tilt_gesture` (`type=26`, `wakeUp=true`, `0.01 mA`).
+- **v1.06:** Detectores **Doble Giro** (`gx` 4 alternancias `- → + → - → +`) y **Sacudida Manga** (`ax < -9.5, gx > 7, gz > 4.2` → postura mirando esfera `ay > 3.5, az > 4.5`) calibrados con capturas reales del usuario + grabador **x3 repeticiones** en un solo `.txt`.
+- **Pendiente:** Probar gestos calibrados en el trabajo y, si el usuario quiere, deshabilitar bloatware de salud/Bixby para ahorrar batería.

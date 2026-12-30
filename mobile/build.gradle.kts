@@ -14,8 +14,8 @@ android {
         applicationId = "com.flashchip.flashwear"
         minSdk = 26
         targetSdk = 34
-        versionCode = 105
-        versionName = "1.05"
+        versionCode = 106
+        versionName = "1.06"
     }
 
     signingConfigs {

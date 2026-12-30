@@ -14,31 +14,38 @@ import android.os.VibratorManager
 import java.util.Locale
 
 object GestureRecorder {
-    private val capturedSamples = mutableListOf<String>()
+    private val capturedBlocks = mutableListOf<String>()
     private var lastCaptureLabel = ""
     @Volatile private var isRecording = false
 
     fun getLastCaptureReport(): String {
-        synchronized(capturedSamples) {
-            if (capturedSamples.isEmpty()) return "(Sin captura de gesto grabada todavía)"
+        synchronized(capturedBlocks) {
+            if (capturedBlocks.isEmpty()) return "(Sin captura de gesto grabada todavía)"
             return buildString {
-                appendLine("Etiqueta: $lastCaptureLabel | Muestras: ${capturedSamples.size}")
-                appendLine("t_ms, ax, ay, az, gx, gy, gz")
-                capturedSamples.forEach { appendLine(it) }
+                appendLine("Etiqueta: $lastCaptureLabel | Repeticiones: ${capturedBlocks.size}")
+                capturedBlocks.forEachIndexed { idx, block ->
+                    appendLine("--- Repetición #${idx + 1} ---")
+                    appendLine(block)
+                }
             }
         }
     }
 
-    fun startCapture(context: Context, label: String, durationMs: Long = 3200L) {
+    fun startCapture(context: Context, label: String, durationMs: Long = 2600L, repetitions: Int = 3) {
         if (isRecording) return
         isRecording = true
         lastCaptureLabel = label.ifBlank { "Gesto" }
-        synchronized(capturedSamples) { capturedSamples.clear() }
+        synchronized(capturedBlocks) { capturedBlocks.clear() }
+        WearBridgeClient.logWatchEvent("Iniciando captura x$repetitions: $lastCaptureLabel")
+        runSingleRepetition(context, 1, repetitions, durationMs)
+    }
 
+    private fun runSingleRepetition(context: Context, currentRep: Int, totalReps: Int, durationMs: Long) {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val gyro = sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
 
+        val samples = mutableListOf<String>()
         val startTime = System.currentTimeMillis()
         var lastSampleTime = 0L
         var ax = 0f; var ay = 0f; var az = 0f
@@ -58,31 +65,47 @@ object GestureRecorder {
                 if (now - lastSampleTime >= 40L) {
                     lastSampleTime = now
                     val dt = now - startTime
-                    val line = String.format(
-                        Locale.US,
-                        "%d, %.2f, %.2f, %.2f, %.2f, %.2f, %.2f",
-                        dt, ax, ay, az, gx, gy, gz
+                    samples.add(
+                        String.format(
+                            Locale.US,
+                            "%d, %.2f, %.2f, %.2f, %.2f, %.2f, %.2f",
+                            dt, ax, ay, az, gx, gy, gz
+                        )
                     )
-                    synchronized(capturedSamples) { capturedSamples.add(line) }
                 }
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
 
+        // 1 vibración = empieza esta repetición
         vibratePattern(context, longArrayOf(0, 120))
-        WearBridgeClient.updateStatus("Grabando gesto (${durationMs / 1000}s)...")
-        WearBridgeClient.logWatchEvent("Iniciando captura de gesto: $lastCaptureLabel")
+        WearBridgeClient.updateStatus("Gesto $currentRep/$totalReps...")
 
         accel?.let { sm.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
         gyro?.let { sm.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
 
-        Handler(Looper.getMainLooper()).postDelayed({
+        val handler = Handler(Looper.getMainLooper())
+        handler.postDelayed({
             sm.unregisterListener(listener)
-            isRecording = false
-            vibratePattern(context, longArrayOf(0, 80, 80, 80))
-            WearBridgeClient.logWatchEvent("Captura terminada: ${capturedSamples.size} muestras")
-            WearBridgeClient.updateStatus("Gesto capturado -> enviando log")
-            WearBridgeClient.sendDiagnosticReport(context)
+            // 2 vibraciones = para esta repetición
+            vibratePattern(context, longArrayOf(0, 75, 75, 75))
+            val block = buildString {
+                appendLine("t_ms, ax, ay, az, gx, gy, gz")
+                samples.forEach { appendLine(it) }
+            }
+            synchronized(capturedBlocks) { capturedBlocks.add(block) }
+
+            if (currentRep < totalReps) {
+                WearBridgeClient.updateStatus("Pausa 1s ($currentRep/$totalReps)...")
+                handler.postDelayed({
+                    runSingleRepetition(context, currentRep + 1, totalReps, durationMs)
+                }, 1100L)
+            } else {
+                isRecording = false
+                WearBridgeClient.logWatchEvent("Captura x$totalReps terminada: $lastCaptureLabel")
+                WearBridgeClient.updateStatus("Capturas x$totalReps -> enviando log")
+                WearBridgeClient.sendDiagnosticReport(context)
+            }
         }, durationMs)
     }
 
@@ -92,10 +115,14 @@ object GestureRecorder {
                 (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
             } else {
                 @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                getSystemServiceCompat(context)
             }
-            vib.vibrate(VibrationEffect.createWaveform(pattern, -1))
+            vib?.vibrate(VibrationEffect.createWaveform(pattern, -1))
         } catch (_: Exception) {
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun getSystemServiceCompat(context: Context): Vibrator? =
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
 }

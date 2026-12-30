@@ -17,6 +17,7 @@ Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://yout
 
 | Versión | Fecha | Cambios |
 | :--- | :--- | :--- |
+| **1.06** | 2026-12-31 | 🔵 Gestos **Doble Giro** y **Sacudida Manga** calibrados exactamente con la firma real de ejes X/Y/Z del Galaxy Watch4 + 🟢 grabador multi-repetición **x3** en el mismo log `.txt`. |
 | **1.05** | 2026-12-31 | 🔴 Corregido encendido a "media luz" (`ON_AFTER_RELEASE` brillo completo) y 🟢 añadidos botones **Capturar 2x Giro** / **Capturar Manga** (3s de acelerómetro+giroscopio) con exportación automática a `.txt`. |
 | **1.04** | 2026-12-30 | 🔵 Transferencia Bluetooth Móvil → Reloj blindada con `ChannelClient.sendFile/receiveFile` para actualizaciones OTA fiables sin cortes. |
 | **1.03** | 2026-12-30 | 🟢 Actualizador **OTA desde GitHub Releases** (`WoRFReD/FlashWear`), **APK única** con `FlashWear-wear.apk` embebida y envío al reloj por Bluetooth (`ChannelClient`), **Gestos de encendido** (Doble giro / Sacudida+inclinación) y **botón Guardar log `.txt`** con sensores y apps del reloj. |

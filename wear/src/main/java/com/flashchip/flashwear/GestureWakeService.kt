@@ -13,8 +13,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
-import kotlin.math.abs
-import kotlin.math.sqrt
 
 class GestureWakeService : Service(), SensorEventListener {
 
@@ -44,12 +42,20 @@ class GestureWakeService : Service(), SensorEventListener {
     private lateinit var sensorManager: SensorManager
     private lateinit var powerManager: PowerManager
 
-    // Estado para Doble Giro (giroscopio o acelerómetro)
-    private var lastTwistAt = 0L
-    private var twistCount = 0
+    // Últimos valores de sensores
+    private var lastAx = 0f
+    private var lastAy = 0f
+    private var lastAz = 0f
+    private var lastGx = 0f
+    private var lastGz = 0f
 
-    // Estado para Sacudida + Inclinación (sacar de la manga y mirar)
-    private var lastShakeAt = 0L
+    // Máquina de estados calibrada para DOBLE GIRO (gx: - -> + -> - -> + en <850ms)
+    // 0 = esperando 1er giro neg, 1 = esperando 1er giro pos, 2 = esperando 2o giro neg, 3 = esperando 2o giro pos
+    private var twistStage = 0
+    private var twistStageAt = 0L
+
+    // Máquina de estados calibrada para SACUDIDA MANGA (ax < -9.5 + gx > 7 + gz > 4.5 -> mirar esfera ay > 3.5 & az > 4.5)
+    private var sleeveImpulseAt = 0L
     private var lastWakeAt = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -78,7 +84,7 @@ class GestureWakeService : Service(), SensorEventListener {
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle("FlashWear Gestos")
-            .setContentText("Escuchando gesto de encendido")
+            .setContentText("Escuchando gesto calibrado")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
@@ -93,7 +99,7 @@ class GestureWakeService : Service(), SensorEventListener {
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (powerManager.isInteractive) return // Solo actuar cuando la pantalla está apagada
+        if (powerManager.isInteractive) return
 
         val now = System.currentTimeMillis()
         if (now - lastWakeAt < 2500L) return
@@ -103,50 +109,91 @@ class GestureWakeService : Service(), SensorEventListener {
 
         when (event.sensor.type) {
             Sensor.TYPE_GYROSCOPE -> {
+                lastGx = event.values[0]
+                lastGz = event.values[2]
+
                 if (mode == MODE_DOUBLE_TWIST || mode == MODE_BOTH) {
-                    val rotX = abs(event.values[0])
-                    val rotY = abs(event.values[1])
-                    val peak = maxOf(rotX, rotY)
-                    val threshold = when (sens) {
-                        0 -> 7.5f
-                        2 -> 4.5f
-                        else -> 6.0f
-                    }
-                    if (peak > threshold) {
-                        if (now - lastTwistAt in 180L..850L) {
-                            twistCount++
-                            if (twistCount >= 2) {
-                                twistCount = 0
-                                triggerScreenWake("Doble giro detectado (gyro=${"%.1f".format(peak)})")
-                            }
-                        } else if (now - lastTwistAt > 850L) {
-                            twistCount = 1
-                        }
-                        lastTwistAt = now
-                    }
+                    processDoubleTwist(lastGx, now, sens)
                 }
             }
             Sensor.TYPE_ACCELEROMETER -> {
+                lastAx = event.values[0]
+                lastAy = event.values[1]
+                lastAz = event.values[2]
+
                 if (mode == MODE_SHAKE_TILT || mode == MODE_BOTH) {
-                    val x = event.values[0]
-                    val y = event.values[1]
-                    val z = event.values[2]
-                    val mag = sqrt(x * x + y * y + z * z)
-                    val shakeThreshold = when (sens) {
-                        0 -> 21.0f
-                        2 -> 15.5f
-                        else -> 18.0f
-                    }
-                    if (mag > shakeThreshold) {
-                        lastShakeAt = now
-                    } else if (now - lastShakeAt in 150L..900L) {
-                        // Posición de mirar el reloj (esfera hacia arriba / inclinada hacia la cara)
-                        if (z > 6.2f && abs(x) < 6.0f) {
-                            lastShakeAt = 0L
-                            triggerScreenWake("Sacudida + inclinación detectada")
-                        }
-                    }
+                    processSleeveShake(now, sens)
                 }
+            }
+        }
+    }
+
+    private fun processDoubleTwist(gx: Float, now: Long, sens: Int) {
+        // Calibrado con capturas reales: picos en gx de -8..-20 y +20..+29 rad/s en ~550ms
+        val negThresh = when (sens) {
+            0 -> -10.5f
+            2 -> -5.5f
+            else -> -7.5f
+        }
+        val posThresh = when (sens) {
+            0 -> 15.0f
+            2 -> 8.5f
+            else -> 11.5f
+        }
+
+        if (twistStage > 0 && now - twistStageAt > 500L) {
+            twistStage = 0
+        }
+
+        when (twistStage) {
+            0 -> if (gx < negThresh) {
+                twistStage = 1
+                twistStageAt = now
+            }
+            1 -> if (gx > posThresh) {
+                twistStage = 2
+                twistStageAt = now
+            }
+            2 -> if (gx < negThresh) {
+                twistStage = 3
+                twistStageAt = now
+            }
+            3 -> if (gx > posThresh) {
+                twistStage = 0
+                triggerScreenWake("Doble giro calibrado (gx=${"%.1f".format(gx)})")
+            }
+        }
+    }
+
+    private fun processSleeveShake(now: Long, sens: Int) {
+        // Calibrado con capturas reales de Sacudida Manga:
+        // Fase 1: tirón seco ax < -9.5..-12 + gx > 7..10 + gz > 4.5..6
+        // Fase 2 (en 180..1000ms): posición natural mirando la esfera: ay > 3.5, az > 4.5, ax en [-5.5, 2.0]
+        val axThresh = when (sens) {
+            0 -> -12.5f
+            2 -> -7.5f
+            else -> -9.5f
+        }
+        val gxThresh = when (sens) {
+            0 -> 9.0f
+            2 -> 5.0f
+            else -> 7.0f
+        }
+        val gzThresh = when (sens) {
+            0 -> 5.5f
+            2 -> 3.0f
+            else -> 4.2f
+        }
+
+        if (lastAx < axThresh && lastGx > gxThresh && lastGz > gzThresh) {
+            sleeveImpulseAt = now
+        } else if (sleeveImpulseAt > 0L) {
+            val dt = now - sleeveImpulseAt
+            if (dt > 1100L) {
+                sleeveImpulseAt = 0L
+            } else if (dt >= 180L && lastAy > 3.5f && lastAz > 4.5f && lastAx in -5.5f..2.0f) {
+                sleeveImpulseAt = 0L
+                triggerScreenWake("Sacudida manga calibrada (dt=${dt}ms)")
             }
         }
     }
