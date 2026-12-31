@@ -1,4 +1,4 @@
-# FlashWear (v1.09)
+# FlashWear (v1.10)
 - **Propósito:** Suite puente Móvil + Wear OS (by WoRFReD · FlashChip) para Galaxy Watch en móviles no-Samsung: Alarmas de Reloj de Google, No molestar bidireccional (DND), Cámara Remota en vivo, Gestos de encendido y OTA GitHub con APK única.
 - **Ruta:** `C:\APPs_Atigravity\APKs_Galaxy_Wearable\FlashWear` · **GitHub:** `https://github.com/WoRFReD/FlashWear`
 - **Stack:** Kotlin 1.9.22, Jetpack Compose (BOM 2024.02.01), Material 3, CameraX `1.3.1`, Play Services Wearable (`18.1.0`), `minSdk = 26`, `compileSdk/targetSdk = 34`, JDK 17, Gradle 8.6. Instalador inicial Windows: C# WPF .NET 8 (`installer-win/FlashWear_Installer.exe`, local, fuera de GitHub).
@@ -15,5 +15,5 @@
 - `installer-win/FlashWear_Installer.exe`: instalador Windows 1-clic (solo 1ª vez) por ADB Wi-Fi/USB que descarga la última Release de GitHub, instala en móvil+reloj y concede permisos.
 
 ## Último cambio y pendiente
-- **v1.09:** Añadido `LiveGestureLogger` (botón **Iniciar / Parar Log en vivo** en el móvil) que registra `SCREEN_ON`/`OFF`, estado `Display`, `TILT_WAKEUP`, ventana 2,8 s, picos de sensores y resultado de `TRIGGER_WAKE` en `FlashWear_diagnostico.txt`.
-- **Pendiente:** Analizar el log en vivo del usuario para dejar los gestos al 100%.
+- **v1.10:** Eliminado el retraso de 3–4 s al despertar por gesto (disparo vía `fullScreenIntent` silencioso + `WakeLock` antes de soltar ventana) y extensión automática de ventana en mitad de gesto.
+- **Pendiente:** Verificar encendido instantáneo en el reloj del usuario.

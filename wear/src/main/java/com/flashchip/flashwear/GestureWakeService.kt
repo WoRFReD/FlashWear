@@ -2,6 +2,7 @@ package com.flashchip.flashwear
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -20,7 +21,9 @@ class GestureWakeService : Service(), SensorEventListener {
 
     companion object {
         private const val CHANNEL_ID = "flashwear_gesture_channel"
+        private const val WAKE_CHANNEL_ID = "flashwear_instant_wake_channel"
         private const val NOTIF_ID = 3003
+        const val WAKE_NOTIF_ID = 3009
         private const val SENSOR_TYPE_WRIST_TILT = 26 // wrist_tilt_gesture (wakeUp=true, 0.01mA)
         const val MODE_OFF = "OFF"
         const val MODE_DOUBLE_TWIST = "DOUBLE_TWIST"
@@ -245,18 +248,21 @@ class GestureWakeService : Service(), SensorEventListener {
             0 -> if (gx < negThresh) {
                 twistStage = 1
                 twistStageAt = now
+                extendActiveWindow()
             } else if (gx > posThresh) {
-                // Si el wake-up llegó justo tras el primer pico negativo, empezamos desde el positivo
                 twistStage = 2
                 twistStageAt = now
+                extendActiveWindow()
             }
             1 -> if (gx > posThresh) {
                 twistStage = 2
                 twistStageAt = now
+                extendActiveWindow()
             }
             2 -> if (gx < negThresh) {
                 twistStage = 3
                 twistStageAt = now
+                extendActiveWindow()
             }
             3 -> if (gx > posThresh) {
                 twistStage = 0
@@ -282,6 +288,7 @@ class GestureWakeService : Service(), SensorEventListener {
 
         if (lastAx < axThresh && lastGx > gxThresh) {
             sleeveImpulseAt = now
+            extendActiveWindow()
         } else if (sleeveImpulseAt > 0L) {
             val dt = now - sleeveImpulseAt
             if (dt > 1100L) {
@@ -293,13 +300,18 @@ class GestureWakeService : Service(), SensorEventListener {
         }
     }
 
+    private fun extendActiveWindow() {
+        if (!isActiveWindowOpen) return
+        mainHandler.removeCallbacks(closeWindowRunnable)
+        mainHandler.postDelayed(closeWindowRunnable, 1500L)
+    }
+
     private fun triggerScreenWake(reason: String) {
         lastWakeAt = System.currentTimeMillis()
-        closeActiveSensorWindow()
         WearBridgeClient.logWatchEvent("WAKE -> $reason")
         LiveGestureLogger.add("TRIGGER_WAKE -> $reason | before display=${LiveGestureLogger.getDisplayStateName(this)}")
 
-        // 1) WakeLock con ACQUIRE_CAUSES_WAKEUP + ON_AFTER_RELEASE
+        // 1) Adquirir WakeLock de pantalla ANTES de soltar la ventana de sensores
         try {
             @Suppress("DEPRECATION")
             val wl = powerManager.newWakeLock(
@@ -308,19 +320,48 @@ class GestureWakeService : Service(), SensorEventListener {
                     PowerManager.ON_AFTER_RELEASE,
                 "FlashWear:GestureWake"
             )
-            wl.acquire(2000L)
+            wl.acquire(3000L)
         } catch (_: Exception) {
         }
 
-        // 2) Activity transparente 250ms para forzar brillo completo interactivo en One UI Watch (adiós media luz)
+        // 2) Lanzar WakeScreenActivity instantáneamente vía fullScreenIntent silencioso (evita retraso BAL de 3-4s en Android 16)
         try {
             val intent = Intent(this, WakeScreenActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
-            startActivity(intent)
+            val pi = PendingIntent.getActivity(
+                this,
+                WAKE_NOTIF_ID,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val ch = NotificationChannel(WAKE_CHANNEL_ID, "Despertar pantalla", NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null)
+                enableVibration(false)
+                enableLights(false)
+                setBypassDnd(true)
+            }
+            nm.createNotificationChannel(ch)
+            val notif = NotificationCompat.Builder(this, WAKE_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher)
+                .setContentTitle("FlashWear")
+                .setContentText("Despertando pantalla")
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setSilent(true)
+                .setAutoCancel(true)
+                .setTimeoutAfter(500L)
+                .setFullScreenIntent(pi, true)
+                .build()
+            nm.notify(WAKE_NOTIF_ID, notif)
+            try { startActivity(intent) } catch (_: Exception) {}
         } catch (e: Exception) {
             LiveGestureLogger.add("WAKE_ACTIVITY_ERR: ${e.message}")
         }
+
+        // 3) Ahora sí cerramos sensores/ventana
+        closeActiveSensorWindow()
 
         mainHandler.postDelayed({
             LiveGestureLogger.add("AFTER_WAKE (+600ms) | interactive=${powerManager.isInteractive} display=${LiveGestureLogger.getDisplayStateName(this)}")

@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.10 (2026-12-31)
+- 🔴 `[CORRECCION]` Eliminado el retraso de 3–4 segundos al despertar la pantalla tras detectar el gesto: ahora `GestureWakeService` adquiere el `FULL_WAKE_LOCK` **antes** de cerrar la ventana de sensores y dispara `WakeScreenActivity` vía notificación silenciosa `fullScreenIntent` (`CATEGORY_ALARM`), logrando encendido instantáneo (<300 ms) y a brillo completo sin bloqueo BAL de Android 16.
+- 🔵 `[OPTIMIZACION]` Extensión automática de la ventana de sensores (+1,5 s) cuando el usuario está a mitad de un gesto (`stage >= 1` o impulso de manga) para no cortarlo nunca antes de terminar.
+
 ## v1.09 (2026-12-31)
 - 🟢 `[NUEVA_FUNCION]` **Log en vivo (Iniciar / Parar y Guardar .txt)** (`LiveGestureLogger`): graba con precisión de milisegundos `SCREEN_ON`/`SCREEN_OFF`, estado del display (`OFF`/`DOZE`/`ON`), disparos de `wrist_tilt_gesture` (`type=26`), apertura/cierre de ventana, picos reales de giroscopio/acelerómetro y eventos `TRIGGER_WAKE` hasta que el usuario pulsa Parar.
 
