@@ -112,7 +112,7 @@ private fun FlashWearMobileScreen(
     val lastDiagUri by FlashWearState.lastDiagUri.collectAsState()
 
     val scope = rememberCoroutineScope()
-    var otaStatus by remember { mutableStateOf("Versión instalada: v1.06") }
+    var otaStatus by remember { mutableStateOf("Versión instalada: v1.07") }
     var otaProgress by remember { mutableFloatStateOf(-1f) }
     var wearPushStatus by remember { mutableStateOf("") }
 
@@ -137,7 +137,7 @@ private fun FlashWearMobileScreen(
                 Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(32.dp))
                 Column {
                     Text("FlashWear", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text("Alarmas + DND + Cámara + Gestos · v1.06", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                    Text("Alarmas + DND + Cámara + Gestos · v1.07", color = Color(0xFF94A3B8), fontSize = 12.sp)
                 }
             }
             IconButton(onClick = {
@@ -328,7 +328,7 @@ private fun FlashWearMobileScreen(
                     onClick = {
                         scope.launch {
                             otaStatus = "Consultando GitHub Releases..."
-                            val res = OtaRepository.checkLatestRelease("1.06")
+                            val res = OtaRepository.checkLatestRelease("1.07")
                             res.onSuccess { rel ->
                                 if (rel.isNewer) {
                                     otaStatus = "Nueva versión v${rel.versionTag} encontrada. Descargando..."

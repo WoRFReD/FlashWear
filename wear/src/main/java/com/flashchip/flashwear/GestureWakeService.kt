@@ -10,7 +10,9 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 
@@ -19,6 +21,7 @@ class GestureWakeService : Service(), SensorEventListener {
     companion object {
         private const val CHANNEL_ID = "flashwear_gesture_channel"
         private const val NOTIF_ID = 3003
+        private const val SENSOR_TYPE_WRIST_TILT = 26 // wrist_tilt_gesture (wakeUp=true, 0.01mA)
         const val MODE_OFF = "OFF"
         const val MODE_DOUBLE_TWIST = "DOUBLE_TWIST"
         const val MODE_SHAKE_TILT = "SHAKE_TILT"
@@ -41,6 +44,10 @@ class GestureWakeService : Service(), SensorEventListener {
 
     private lateinit var sensorManager: SensorManager
     private lateinit var powerManager: PowerManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private var activeWindowWakeLock: PowerManager.WakeLock? = null
+    private var isActiveWindowOpen = false
 
     // Últimos valores de sensores
     private var lastAx = 0f
@@ -49,14 +56,17 @@ class GestureWakeService : Service(), SensorEventListener {
     private var lastGx = 0f
     private var lastGz = 0f
 
-    // Máquina de estados calibrada para DOBLE GIRO (gx: - -> + -> - -> + en <850ms)
-    // 0 = esperando 1er giro neg, 1 = esperando 1er giro pos, 2 = esperando 2o giro neg, 3 = esperando 2o giro pos
+    // Estado para DOBLE GIRO (contamos picos fuertes alternados en gx)
     private var twistStage = 0
     private var twistStageAt = 0L
 
-    // Máquina de estados calibrada para SACUDIDA MANGA (ax < -9.5 + gx > 7 + gz > 4.5 -> mirar esfera ay > 3.5 & az > 4.5)
+    // Estado para SACUDIDA MANGA
     private var sleeveImpulseAt = 0L
     private var lastWakeAt = 0L
+
+    private val closeWindowRunnable = Runnable {
+        closeActiveSensorWindow()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -65,7 +75,7 @@ class GestureWakeService : Service(), SensorEventListener {
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         startForegroundNotification()
-        registerSensors()
+        registerWakeUpTrigger()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -84,24 +94,101 @@ class GestureWakeService : Service(), SensorEventListener {
         val notif = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle("FlashWear Gestos")
-            .setContentText("Escuchando gesto calibrado")
+            .setContentText("Sensor wake-up activo (0.01 mA)")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .build()
         startForeground(NOTIF_ID, notif)
     }
 
-    private fun registerSensors() {
+    /**
+     * Registra el sensor hardware wakeUp=true (type=26 wrist_tilt_gesture, 0.01 mA).
+     * Mientras no mueves el brazo, la CPU duerme al 100%. Al mover la muñeca,
+     * despierta la CPU solo 2,8 segundos para analizar tu gesto exacto con giroscopio + acelerómetro.
+     */
+    private fun registerWakeUpTrigger() {
+        val tiltWakeUp = sensorManager.getDefaultSensor(SENSOR_TYPE_WRIST_TILT, true)
+            ?: sensorManager.getSensorList(Sensor.TYPE_ALL).firstOrNull { it.type == SENSOR_TYPE_WRIST_TILT }
+
+        if (tiltWakeUp != null) {
+            sensorManager.registerListener(this, tiltWakeUp, SensorManager.SENSOR_DELAY_NORMAL)
+            WearBridgeClient.logWatchEvent("Sensor wake-up registrado: ${tiltWakeUp.name} (${tiltWakeUp.power}mA)")
+        } else {
+            // Fallback si otro reloj no tuviera type=26: dejar sensores continuos
+            WearBridgeClient.logWatchEvent("Sin sensor type=26, usando sensores continuos")
+            openActiveSensorWindow(autoClose = false)
+        }
+    }
+
+    private fun openActiveSensorWindow(autoClose: Boolean = true) {
+        if (powerManager.isInteractive) return
+        val now = System.currentTimeMillis()
+        if (now - lastWakeAt < 2500L) return
+
+        mainHandler.removeCallbacks(closeWindowRunnable)
+
+        if (!isActiveWindowOpen) {
+            isActiveWindowOpen = true
+            twistStage = 0
+            sleeveImpulseAt = 0L
+
+            try {
+                if (activeWindowWakeLock == null) {
+                    activeWindowWakeLock = powerManager.newWakeLock(
+                        PowerManager.PARTIAL_WAKE_LOCK,
+                        "FlashWear:GestureWindow"
+                    )
+                }
+                if (activeWindowWakeLock?.isHeld == false) {
+                    activeWindowWakeLock?.acquire(3500L)
+                }
+            } catch (_: Exception) {
+            }
+
+            val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+            accel?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+            gyro?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        }
+
+        if (autoClose) {
+            mainHandler.postDelayed(closeWindowRunnable, 2800L)
+        }
+    }
+
+    private fun closeActiveSensorWindow() {
+        if (!isActiveWindowOpen) return
+        isActiveWindowOpen = false
+        mainHandler.removeCallbacks(closeWindowRunnable)
+
         val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-        accel?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-        gyro?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        accel?.let { sensorManager.unregisterListener(this, it) }
+        gyro?.let { sensorManager.unregisterListener(this, it) }
+
+        try {
+            if (activeWindowWakeLock?.isHeld == true) {
+                activeWindowWakeLock?.release()
+            }
+        } catch (_: Exception) {
+        }
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (powerManager.isInteractive) return
-
         val now = System.currentTimeMillis()
+
+        if (event.sensor.type == SENSOR_TYPE_WRIST_TILT) {
+            // El coprocesador despertó la CPU: abrimos ventana de 2.8s para analizar el gesto
+            if (!powerManager.isInteractive && (now - lastWakeAt >= 2500L)) {
+                openActiveSensorWindow(autoClose = true)
+            }
+            return
+        }
+
+        if (powerManager.isInteractive) {
+            closeActiveSensorWindow()
+            return
+        }
         if (now - lastWakeAt < 2500L) return
 
         val mode = WearBridgeClient.getGestureMode(this)
@@ -111,7 +198,6 @@ class GestureWakeService : Service(), SensorEventListener {
             Sensor.TYPE_GYROSCOPE -> {
                 lastGx = event.values[0]
                 lastGz = event.values[2]
-
                 if (mode == MODE_DOUBLE_TWIST || mode == MODE_BOTH) {
                     processDoubleTwist(lastGx, now, sens)
                 }
@@ -120,7 +206,6 @@ class GestureWakeService : Service(), SensorEventListener {
                 lastAx = event.values[0]
                 lastAy = event.values[1]
                 lastAz = event.values[2]
-
                 if (mode == MODE_SHAKE_TILT || mode == MODE_BOTH) {
                     processSleeveShake(now, sens)
                 }
@@ -129,25 +214,30 @@ class GestureWakeService : Service(), SensorEventListener {
     }
 
     private fun processDoubleTwist(gx: Float, now: Long, sens: Int) {
-        // Calibrado con capturas reales: picos en gx de -8..-20 y +20..+29 rad/s en ~550ms
+        // Como el primer movimiento ya pudo disparar wrist_tilt_gesture,
+        // detectamos 3 alternancias fuertes en gx (- -> + -> - ó + -> - -> +) o 2 ciclos completos en <900ms
         val negThresh = when (sens) {
-            0 -> -10.5f
+            0 -> -10.0f
             2 -> -5.5f
             else -> -7.5f
         }
         val posThresh = when (sens) {
-            0 -> 15.0f
-            2 -> 8.5f
-            else -> 11.5f
+            0 -> 13.0f
+            2 -> 7.5f
+            else -> 10.5f
         }
 
-        if (twistStage > 0 && now - twistStageAt > 500L) {
+        if (twistStage > 0 && now - twistStageAt > 650L) {
             twistStage = 0
         }
 
         when (twistStage) {
             0 -> if (gx < negThresh) {
                 twistStage = 1
+                twistStageAt = now
+            } else if (gx > posThresh) {
+                // Si el wake-up llegó justo tras el primer pico negativo, empezamos desde el positivo
+                twistStage = 2
                 twistStageAt = now
             }
             1 -> if (gx > posThresh) {
@@ -160,47 +250,45 @@ class GestureWakeService : Service(), SensorEventListener {
             }
             3 -> if (gx > posThresh) {
                 twistStage = 0
-                triggerScreenWake("Doble giro calibrado (gx=${"%.1f".format(gx)})")
+                triggerScreenWake("Doble giro (gx=${"%.1f".format(gx)})")
             }
         }
     }
 
     private fun processSleeveShake(now: Long, sens: Int) {
-        // Calibrado con capturas reales de Sacudida Manga:
-        // Fase 1: tirón seco ax < -9.5..-12 + gx > 7..10 + gz > 4.5..6
-        // Fase 2 (en 180..1000ms): posición natural mirando la esfera: ay > 3.5, az > 4.5, ax en [-5.5, 2.0]
+        // Calibrado con tus 5 capturas reales de Sacudida Manga:
+        // Fase 1: tirón seco (ax < -8.5..-12 y gx > 6..10)
+        // Fase 2 (en 150..1100ms): postura mirando esfera (ay > 3.0, az > 4.2, ax en [-5.5, 2.5])
         val axThresh = when (sens) {
-            0 -> -12.5f
-            2 -> -7.5f
-            else -> -9.5f
+            0 -> -11.5f
+            2 -> -7.0f
+            else -> -8.8f
         }
         val gxThresh = when (sens) {
-            0 -> 9.0f
-            2 -> 5.0f
-            else -> 7.0f
-        }
-        val gzThresh = when (sens) {
-            0 -> 5.5f
-            2 -> 3.0f
-            else -> 4.2f
+            0 -> 8.5f
+            2 -> 4.5f
+            else -> 6.5f
         }
 
-        if (lastAx < axThresh && lastGx > gxThresh && lastGz > gzThresh) {
+        if (lastAx < axThresh && lastGx > gxThresh) {
             sleeveImpulseAt = now
         } else if (sleeveImpulseAt > 0L) {
             val dt = now - sleeveImpulseAt
             if (dt > 1100L) {
                 sleeveImpulseAt = 0L
-            } else if (dt >= 180L && lastAy > 3.5f && lastAz > 4.5f && lastAx in -5.5f..2.0f) {
+            } else if (dt >= 150L && lastAy > 3.0f && lastAz > 4.2f && lastAx in -5.5f..2.5f) {
                 sleeveImpulseAt = 0L
-                triggerScreenWake("Sacudida manga calibrada (dt=${dt}ms)")
+                triggerScreenWake("Sacudida manga (dt=${dt}ms)")
             }
         }
     }
 
     private fun triggerScreenWake(reason: String) {
         lastWakeAt = System.currentTimeMillis()
-        WearBridgeClient.logWatchEvent(reason)
+        closeActiveSensorWindow()
+        WearBridgeClient.logWatchEvent("WAKE -> $reason")
+
+        // 1) WakeLock con ACQUIRE_CAUSES_WAKEUP + ON_AFTER_RELEASE
         try {
             @Suppress("DEPRECATION")
             val wl = powerManager.newWakeLock(
@@ -209,7 +297,16 @@ class GestureWakeService : Service(), SensorEventListener {
                     PowerManager.ON_AFTER_RELEASE,
                 "FlashWear:GestureWake"
             )
-            wl.acquire(3000L)
+            wl.acquire(2000L)
+        } catch (_: Exception) {
+        }
+
+        // 2) Activity transparente 250ms para forzar brillo completo interactivo en One UI Watch (adiós media luz)
+        try {
+            val intent = Intent(this, WakeScreenActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            }
+            startActivity(intent)
         } catch (_: Exception) {
         }
     }
@@ -217,6 +314,7 @@ class GestureWakeService : Service(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     override fun onDestroy() {
+        closeActiveSensorWindow()
         sensorManager.unregisterListener(this)
         super.onDestroy()
     }

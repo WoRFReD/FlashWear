@@ -17,6 +17,7 @@ Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://yout
 
 | Versión | Fecha | Cambios |
 | :--- | :--- | :--- |
+| **1.07** | 2026-12-31 | 🔴 Gestos ahora funcionan con la CPU suspendida gracias al sensor hardware `wrist_tilt_gesture` (`wakeUp=true`, `0.01 mA`) + ventana de 2,8 s, y brillo completo real con `WakeScreenActivity` (adiós media luz en One UI 8 Watch). |
 | **1.06** | 2026-12-31 | 🔵 Gestos **Doble Giro** y **Sacudida Manga** calibrados exactamente con la firma real de ejes X/Y/Z del Galaxy Watch4 + 🟢 grabador multi-repetición **x3** en el mismo log `.txt`. |
 | **1.05** | 2026-12-31 | 🔴 Corregido encendido a "media luz" (`ON_AFTER_RELEASE` brillo completo) y 🟢 añadidos botones **Capturar 2x Giro** / **Capturar Manga** (3s de acelerómetro+giroscopio) con exportación automática a `.txt`. |
 | **1.04** | 2026-12-30 | 🔵 Transferencia Bluetooth Móvil → Reloj blindada con `ChannelClient.sendFile/receiveFile` para actualizaciones OTA fiables sin cortes. |

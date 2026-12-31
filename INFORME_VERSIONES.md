@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.07 (2026-12-31)
+- 🔴 `[CORRECCION]` Solucionado que los gestos no respondieran tras suspenderse la CPU del reloj: ahora `GestureWakeService` usa el sensor hardware **`wrist_tilt_gesture` (`type=26`, `wakeUp=true`, `0.01 mA`)** para dormir la CPU en reposo y abrir una ventana de análisis de 2,8 s con `PARTIAL_WAKE_LOCK` al mover la muñeca.
+- 🔴 `[CORRECCION]` Solucionado definitivamente el encendido a "media luz" (Ambient/Dim) en One UI 8 Watch mediante `WakeScreenActivity` transparente instantánea (250 ms, `turnScreenOn=true`) que fuerza el brillo completo interactivo.
+
 ## v1.06 (2026-12-31)
 - 🔵 `[OPTIMIZACION]` Calibración quirúrgica de **Doble Giro** (máquina de estados de 4 alternancias en `gx`: `- → + → - → +` con picos reales `-7.5 / +11.5 rad/s` en <500ms entre fases) y **Sacudida Manga** (tirón `ax < -9.5` + `gx > 7` + `gz > 4.2` seguido de posición mirando esfera `ay > 3.5, az > 4.5`) basada en las capturas reales del reloj del usuario.
 - 🟢 `[NUEVA_FUNCION]` Grabador de gestos multi-repetición **x3** (`GestureRecorder`): 1 vibración = hacer gesto, 2 vibraciones = parar + pausa 1s, repetido 3 veces en el mismo log `.txt`.
