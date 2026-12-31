@@ -70,6 +70,14 @@ class PhoneAlarmListenerService : WearableListenerService() {
                 val label = String(messageEvent.data, Charsets.UTF_8).ifBlank { "Gesto" }
                 GestureRecorder.startCapture(this, label, 2600L, 3)
             }
+            WearBridgeClient.PATH_LIVE_LOG -> {
+                val cmd = String(messageEvent.data, Charsets.UTF_8).trim()
+                if (cmd == "START") {
+                    LiveGestureLogger.start(this)
+                } else {
+                    LiveGestureLogger.stopAndSend(this)
+                }
+            }
         }
     }
 

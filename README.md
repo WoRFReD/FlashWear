@@ -17,6 +17,7 @@ Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://yout
 
 | Versión | Fecha | Cambios |
 | :--- | :--- | :--- |
+| **1.09** | 2026-12-31 | 🟢 Botón **Iniciar / Parar Log en vivo** en el móvil para registrar en el reloj pantalla (`ON`/`OFF`/`DOZE`), `wrist_tilt_gesture`, picos de sensores y disparos de encendido hasta pulsar Parar. |
 | **1.08** | 2026-12-31 | 🟡 Barra de progreso real (0–100% + MB) al enviar la APK al reloj por Bluetooth y despertar automático del instalador en el reloj con 1 solo toque. |
 | **1.07** | 2026-12-31 | 🔴 Gestos ahora funcionan con la CPU suspendida gracias al sensor hardware `wrist_tilt_gesture` (`wakeUp=true`, `0.01 mA`) + ventana de 2,8 s, y brillo completo real con `WakeScreenActivity` (adiós media luz en One UI 8 Watch). |
 | **1.06** | 2026-12-31 | 🔵 Gestos **Doble Giro** y **Sacudida Manga** calibrados exactamente con la firma real de ejes X/Y/Z del Galaxy Watch4 + 🟢 grabador multi-repetición **x3** en el mismo log `.txt`. |

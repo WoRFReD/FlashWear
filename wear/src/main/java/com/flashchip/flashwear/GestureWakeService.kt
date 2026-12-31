@@ -131,6 +131,7 @@ class GestureWakeService : Service(), SensorEventListener {
             isActiveWindowOpen = true
             twistStage = 0
             sleeveImpulseAt = 0L
+            LiveGestureLogger.add("WINDOW_OPEN (2.8s)")
 
             try {
                 if (activeWindowWakeLock == null) {
@@ -159,6 +160,7 @@ class GestureWakeService : Service(), SensorEventListener {
     private fun closeActiveSensorWindow() {
         if (!isActiveWindowOpen) return
         isActiveWindowOpen = false
+        LiveGestureLogger.add("WINDOW_CLOSE")
         mainHandler.removeCallbacks(closeWindowRunnable)
 
         val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -178,6 +180,8 @@ class GestureWakeService : Service(), SensorEventListener {
         val now = System.currentTimeMillis()
 
         if (event.sensor.type == SENSOR_TYPE_WRIST_TILT) {
+            val ds = LiveGestureLogger.getDisplayStateName(this)
+            LiveGestureLogger.add("TILT_WAKEUP (type=26) | interactive=${powerManager.isInteractive} display=$ds")
             // El coprocesador despertó la CPU: abrimos ventana de 2.8s para analizar el gesto
             if (!powerManager.isInteractive && (now - lastWakeAt >= 2500L)) {
                 openActiveSensorWindow(autoClose = true)
@@ -198,6 +202,9 @@ class GestureWakeService : Service(), SensorEventListener {
             Sensor.TYPE_GYROSCOPE -> {
                 lastGx = event.values[0]
                 lastGz = event.values[2]
+                if (kotlin.math.abs(lastGx) > 5.0f || kotlin.math.abs(lastGz) > 4.0f) {
+                    LiveGestureLogger.add("GYRO gx=${"%.1f".format(lastGx)} gz=${"%.1f".format(lastGz)} stage=$twistStage")
+                }
                 if (mode == MODE_DOUBLE_TWIST || mode == MODE_BOTH) {
                     processDoubleTwist(lastGx, now, sens)
                 }
@@ -206,6 +213,9 @@ class GestureWakeService : Service(), SensorEventListener {
                 lastAx = event.values[0]
                 lastAy = event.values[1]
                 lastAz = event.values[2]
+                if (lastAx < -6.5f) {
+                    LiveGestureLogger.add("ACCEL ax=${"%.1f".format(lastAx)} ay=${"%.1f".format(lastAy)} az=${"%.1f".format(lastAz)} imp=${sleeveImpulseAt > 0}")
+                }
                 if (mode == MODE_SHAKE_TILT || mode == MODE_BOTH) {
                     processSleeveShake(now, sens)
                 }
@@ -287,6 +297,7 @@ class GestureWakeService : Service(), SensorEventListener {
         lastWakeAt = System.currentTimeMillis()
         closeActiveSensorWindow()
         WearBridgeClient.logWatchEvent("WAKE -> $reason")
+        LiveGestureLogger.add("TRIGGER_WAKE -> $reason | before display=${LiveGestureLogger.getDisplayStateName(this)}")
 
         // 1) WakeLock con ACQUIRE_CAUSES_WAKEUP + ON_AFTER_RELEASE
         try {
@@ -307,8 +318,13 @@ class GestureWakeService : Service(), SensorEventListener {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
             startActivity(intent)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            LiveGestureLogger.add("WAKE_ACTIVITY_ERR: ${e.message}")
         }
+
+        mainHandler.postDelayed({
+            LiveGestureLogger.add("AFTER_WAKE (+600ms) | interactive=${powerManager.isInteractive} display=${LiveGestureLogger.getDisplayStateName(this)}")
+        }, 600L)
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}

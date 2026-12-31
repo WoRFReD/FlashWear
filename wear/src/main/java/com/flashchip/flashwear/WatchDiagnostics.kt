@@ -34,6 +34,10 @@ object WatchDiagnostics {
         WearBridgeClient.getRecentEvents().forEach { sb.appendLine(it) }
         sb.appendLine()
 
+        sb.appendLine("=== LOG EN VIVO (PANTALLA / TILT / PICOS / WAKE) ===")
+        sb.appendLine(LiveGestureLogger.getReport())
+        sb.appendLine()
+
         sb.appendLine("=== CAPTURA DE GESTO PERSONALIZADO ===")
         sb.appendLine(GestureRecorder.getLastCaptureReport())
         sb.appendLine()

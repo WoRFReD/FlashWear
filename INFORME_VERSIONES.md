@@ -1,5 +1,8 @@
 # Informe de Versiones — FlashWear
 
+## v1.09 (2026-12-31)
+- 🟢 `[NUEVA_FUNCION]` **Log en vivo (Iniciar / Parar y Guardar .txt)** (`LiveGestureLogger`): graba con precisión de milisegundos `SCREEN_ON`/`SCREEN_OFF`, estado del display (`OFF`/`DOZE`/`ON`), disparos de `wrist_tilt_gesture` (`type=26`), apertura/cierre de ventana, picos reales de giroscopio/acelerómetro y eventos `TRIGGER_WAKE` hasta que el usuario pulsa Parar.
+
 ## v1.08 (2026-12-31)
 - 🟡 `[INTERFAZ]` Barra de progreso en tiempo real (**0% → 100%** + MB enviados) al pulsar **Enviar al reloj** en el móvil, bloqueando doble pulsación durante la transferencia Bluetooth.
 - 🔴 `[CORRECCION]` Envío por bloques de 16 KB con confirmación de recepción del reloj (`/flashwear/apk_status`) y despertar de pantalla automático + notificación `fullScreenIntent` en el Galaxy Watch para abrir el instalador al instante con 1 solo toque.
