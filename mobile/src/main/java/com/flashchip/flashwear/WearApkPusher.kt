@@ -26,7 +26,8 @@ object WearApkPusher {
 
     suspend fun pushEmbeddedApkToWatch(
         context: Context,
-        onStatus: (String) -> Unit
+        onStatus: (String) -> Unit,
+        onProgress: (Float) -> Unit
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val nodes = Wearable.getNodeClient(context).connectedNodes.await()
@@ -34,20 +35,40 @@ object WearApkPusher {
                 return@withContext Result.failure(Exception("No hay ningún reloj conectado"))
             }
             onStatus("Preparando FlashWear-wear.apk...")
-            val tempApk = File(context.cacheDir, "FlashWear-wear-push.apk")
-            context.assets.open(ASSET_WEAR_APK).use { ins ->
-                FileOutputStream(tempApk).use { fos -> ins.copyTo(fos) }
-            }
-            val fileUri = android.net.Uri.fromFile(tempApk)
+            onProgress(0f)
+            val bytes = context.assets.open(ASSET_WEAR_APK).use { it.readBytes() }
+            val total = bytes.size.coerceAtLeast(1)
+            val totalMb = total / (1024f * 1024f)
+
             val cc = Wearable.getChannelClient(context)
-            onStatus("Enviando ${tempApk.length() / 1024} KB al reloj por Bluetooth...")
             for (node in nodes) {
                 val channel = cc.openChannel(node.id, FlashWearState.PATH_APK_TRANSFER).await()
-                cc.sendFile(channel, fileUri).await()
+                val os = cc.getOutputStream(channel).await()
+                os.use { out ->
+                    var offset = 0
+                    val chunk = 16384
+                    var lastPct = -1
+                    while (offset < total) {
+                        val len = minOf(chunk, total - offset)
+                        out.write(bytes, offset, len)
+                        offset += len
+                        val progress = offset.toFloat() / total.toFloat()
+                        val pct = (progress * 100).toInt()
+                        if (pct != lastPct) {
+                            lastPct = pct
+                            val sentMb = offset / (1024f * 1024f)
+                            onProgress(progress)
+                            onStatus(String.format(java.util.Locale.US, "Enviando al reloj: %d%% (%.1f / %.1f MB)", pct, sentMb, totalMb))
+                        }
+                    }
+                    out.flush()
+                }
             }
-            onStatus("Transferencia iniciada (${tempApk.length() / 1024} KB). En unos segundos aparecerá 'Actualizar' en el reloj.")
+            onProgress(1f)
+            onStatus("✅ Enviada al 100%. Mira tu reloj y pulsa 'Actualizar'.")
             Result.success(Unit)
         } catch (e: Exception) {
+            onProgress(-1f)
             Result.failure(e)
         }
     }

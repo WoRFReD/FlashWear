@@ -82,37 +82,76 @@ class PhoneAlarmListenerService : WearableListenerService() {
                     val apkFile = File(cacheDir, "FlashWear-wear-update.apk")
                     if (apkFile.exists()) apkFile.delete()
                     val cc = Wearable.getChannelClient(this@PhoneAlarmListenerService)
-                    cc.receiveFile(channel, Uri.fromFile(apkFile), false).await()
+                    val ins = cc.getInputStream(channel).await()
+                    ins.use { input ->
+                        FileOutputStream(apkFile).use { fos ->
+                            val buf = ByteArray(16384)
+                            var read: Int
+                            while (input.read(buf).also { read = it } != -1) {
+                                fos.write(buf, 0, read)
+                            }
+                            fos.flush()
+                        }
+                    }
+                    try { cc.close(channel).await() } catch (_: Exception) {}
+
+                    if (apkFile.exists() && apkFile.length() > 100_000L) {
+                        WearBridgeClient.updateStatus("Abriendo instalador...")
+                        WearBridgeClient.sendToPhone(this@PhoneAlarmListenerService, WearBridgeClient.PATH_APK_STATUS, "OK")
+                        launchApkInstallerWithWake(apkFile)
+                    } else {
+                        WearBridgeClient.updateStatus("APK incompleta")
+                        WearBridgeClient.sendToPhone(this@PhoneAlarmListenerService, WearBridgeClient.PATH_APK_STATUS, "ERR:APK incompleta")
+                    }
                 } catch (e: Exception) {
-                    WearBridgeClient.updateStatus("Error recibiendo APK: ${e.message}")
+                    WearBridgeClient.updateStatus("Error recibiendo APK")
+                    WearBridgeClient.sendToPhone(this@PhoneAlarmListenerService, WearBridgeClient.PATH_APK_STATUS, "ERR:${e.message}")
                 }
             }
         }
     }
 
-    override fun onInputClosed(channel: ChannelClient.Channel, closeReason: Int, appSpecificErrorCode: Int) {
-        super.onInputClosed(channel, closeReason, appSpecificErrorCode)
-        if (channel.path == WearBridgeClient.PATH_APK_TRANSFER) {
-            val apkFile = File(cacheDir, "FlashWear-wear-update.apk")
-            if (apkFile.exists() && apkFile.length() > 100_000L) {
-                WearBridgeClient.updateStatus("Abriendo instalador...")
-                try {
-                    val uri: Uri = FileProvider.getUriForFile(
-                        this,
-                        "$packageName.fileprovider",
-                        apkFile
-                    )
-                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    startActivity(installIntent)
-                } catch (e: Exception) {
-                    WearBridgeClient.updateStatus("Error instalador: ${e.message}")
-                }
-            } else {
-                WearBridgeClient.updateStatus("APK incompleta (${apkFile.length()} B)")
-            }
+    private fun launchApkInstallerWithWake(apkFile: File) {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            @Suppress("DEPRECATION")
+            val wl = pm.newWakeLock(
+                PowerManager.FULL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+                "FlashWear:InstallWake"
+            )
+            wl.acquire(4000L)
+        } catch (_: Exception) {
+        }
+
+        val uri: Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apkFile)
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val pi = PendingIntent.getActivity(
+            this,
+            4004,
+            installIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = NotificationChannel("flashwear_update_ch", "Actualizaciones FlashWear", NotificationManager.IMPORTANCE_HIGH)
+        nm.createNotificationChannel(ch)
+        val notif = NotificationCompat.Builder(this, "flashwear_update_ch")
+            .setSmallIcon(R.drawable.ic_launcher)
+            .setContentTitle("Actualizar FlashWear")
+            .setContentText("Toca para instalar la nueva versión")
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setAutoCancel(true)
+            .setFullScreenIntent(pi, true)
+            .setContentIntent(pi)
+            .build()
+        nm.notify(4004, notif)
+
+        try {
+            startActivity(installIntent)
+        } catch (_: Exception) {
         }
     }
 

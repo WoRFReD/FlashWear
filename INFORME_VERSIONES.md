@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.08 (2026-12-31)
+- 🟡 `[INTERFAZ]` Barra de progreso en tiempo real (**0% → 100%** + MB enviados) al pulsar **Enviar al reloj** en el móvil, bloqueando doble pulsación durante la transferencia Bluetooth.
+- 🔴 `[CORRECCION]` Envío por bloques de 16 KB con confirmación de recepción del reloj (`/flashwear/apk_status`) y despertar de pantalla automático + notificación `fullScreenIntent` en el Galaxy Watch para abrir el instalador al instante con 1 solo toque.
+
 ## v1.07 (2026-12-31)
 - 🔴 `[CORRECCION]` Solucionado que los gestos no respondieran tras suspenderse la CPU del reloj: ahora `GestureWakeService` usa el sensor hardware **`wrist_tilt_gesture` (`type=26`, `wakeUp=true`, `0.01 mA`)** para dormir la CPU en reposo y abrir una ventana de análisis de 2,8 s con `PARTIAL_WAKE_LOCK` al mover la muñeca.
 - 🔴 `[CORRECCION]` Solucionado definitivamente el encendido a "media luz" (Ambient/Dim) en One UI 8 Watch mediante `WakeScreenActivity` transparente instantánea (250 ms, `turnScreenOn=true`) que fuerza el brillo completo interactivo.

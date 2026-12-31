@@ -38,6 +38,7 @@ object WearBridgeClient {
     const val PATH_CAM_SAVED = "/flashwear/cam_saved"
 
     const val PATH_APK_TRANSFER = "/flashwear/apk_transfer"
+    const val PATH_APK_STATUS = "/flashwear/apk_status"
     const val PATH_DIAG_REQUEST = "/flashwear/diag_request"
     const val PATH_DIAG_TRANSFER = "/flashwear/diag_transfer"
     const val PATH_GESTURE_CONFIG = "/flashwear/gesture_config"

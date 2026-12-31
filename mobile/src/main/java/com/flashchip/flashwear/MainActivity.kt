@@ -112,9 +112,11 @@ private fun FlashWearMobileScreen(
     val lastDiagUri by FlashWearState.lastDiagUri.collectAsState()
 
     val scope = rememberCoroutineScope()
-    var otaStatus by remember { mutableStateOf("Versión instalada: v1.07") }
+    var otaStatus by remember { mutableStateOf("Versión instalada: v1.08") }
     var otaProgress by remember { mutableFloatStateOf(-1f) }
     var wearPushStatus by remember { mutableStateOf("") }
+    var wearPushProgress by remember { mutableFloatStateOf(-1f) }
+    var isPushingWear by remember { mutableStateOf(false) }
 
     var notifEnabled by remember { mutableStateOf(isNotificationListenerEnabled(context)) }
     var dndGranted by remember { mutableStateOf(isDndPolicyGranted(context)) }
@@ -137,7 +139,7 @@ private fun FlashWearMobileScreen(
                 Icon(Icons.Default.Bolt, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(32.dp))
                 Column {
                     Text("FlashWear", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text("Alarmas + DND + Cámara + Gestos · v1.07", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                    Text("Alarmas + DND + Cámara + Gestos · v1.08", color = Color(0xFF94A3B8), fontSize = 12.sp)
                 }
             }
             IconButton(onClick = {
@@ -328,7 +330,7 @@ private fun FlashWearMobileScreen(
                     onClick = {
                         scope.launch {
                             otaStatus = "Consultando GitHub Releases..."
-                            val res = OtaRepository.checkLatestRelease("1.07")
+                            val res = OtaRepository.checkLatestRelease("1.08")
                             res.onSuccess { rel ->
                                 if (rel.isNewer) {
                                     otaStatus = "Nueva versión v${rel.versionTag} encontrada. Descargando..."
@@ -350,18 +352,27 @@ private fun FlashWearMobileScreen(
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
+                        enabled = !isPushingWear,
                         onClick = {
                             scope.launch {
-                                val res = WearApkPusher.pushEmbeddedApkToWatch(context) { wearPushStatus = it }
+                                isPushingWear = true
+                                wearPushProgress = 0f
+                                val res = WearApkPusher.pushEmbeddedApkToWatch(
+                                    context = context,
+                                    onStatus = { wearPushStatus = it },
+                                    onProgress = { wearPushProgress = it }
+                                )
                                 res.onFailure { wearPushStatus = "Error: ${it.message}" }
+                                isPushingWear = false
                             }
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0EA5E9), contentColor = Color.White)
                     ) {
-                        Text("Enviar al reloj", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (isPushingWear) "Enviando..." else "Enviar al reloj", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
+                        enabled = !isPushingWear,
                         onClick = {
                             scope.launch {
                                 val res = WearApkPusher.saveEmbeddedApkToDownloads(context)
@@ -375,6 +386,14 @@ private fun FlashWearMobileScreen(
                     ) {
                         Text("Extraer APK reloj", fontSize = 12.sp, color = Color(0xFFE2E8F0))
                     }
+                }
+                if (wearPushProgress >= 0f) {
+                    LinearProgressIndicator(
+                        progress = wearPushProgress,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color(0xFF22C55E),
+                        trackColor = Color(0xFF0F172A)
+                    )
                 }
                 if (wearPushStatus.isNotBlank()) {
                     Text(wearPushStatus, color = Color(0xFF86EFAC), fontSize = 12.sp)

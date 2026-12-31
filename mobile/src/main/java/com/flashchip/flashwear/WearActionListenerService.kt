@@ -50,6 +50,14 @@ class WearActionListenerService : WearableListenerService() {
                 FlashWearState.logEvent("Ping recibido del reloj")
                 FlashWearState.sendToWatch(this, FlashWearState.PATH_PONG, "ok")
             }
+            FlashWearState.PATH_APK_STATUS -> {
+                val st = String(messageEvent.data, Charsets.UTF_8)
+                if (st == "OK") {
+                    FlashWearState.logEvent("✅ Reloj recibió la APK y abrió el instalador")
+                } else {
+                    FlashWearState.logEvent("Estado APK reloj: $st")
+                }
+            }
             FlashWearState.PATH_CAM_OPEN -> {
                 FlashWearState.logEvent("Abriendo cámara remota desde el reloj")
                 openCameraActivity()
