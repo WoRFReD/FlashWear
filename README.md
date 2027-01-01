@@ -17,6 +17,7 @@ Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://yout
 
 | Versión | Fecha | Cambios |
 | :--- | :--- | :--- |
+| **1.11** | 2027-01-01 | 🔵 Corregido consumo de batería en `GestureWakeService` (16 Hz, ventana 1,6 s con cierre garantizado + `ACTION_SCREEN_ON`) y 🔴 mejorado el gesto **Sacudida Manga**. |
 | **1.10** | 2026-12-31 | 🔴 Eliminado retraso de 3–4 s al despertar la pantalla (`fullScreenIntent` silencioso + orden correcto de `WakeLock`) y 🔵 extensión automática de ventana si el gesto está a medias. |
 | **1.09** | 2026-12-31 | 🟢 Botón **Iniciar / Parar Log en vivo** en el móvil para registrar en el reloj pantalla (`ON`/`OFF`/`DOZE`), `wrist_tilt_gesture`, picos de sensores y disparos de encendido hasta pulsar Parar. |
 | **1.08** | 2026-12-31 | 🟡 Barra de progreso real (0–100% + MB) al enviar la APK al reloj por Bluetooth y despertar automático del instalador en el reloj con 1 solo toque. |

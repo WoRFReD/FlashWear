@@ -1,4 +1,4 @@
-# FlashWear (v1.10)
+# FlashWear (v1.11)
 - **Propósito:** Suite puente Móvil + Wear OS (by WoRFReD · FlashChip) para Galaxy Watch en móviles no-Samsung: Alarmas de Reloj de Google, No molestar bidireccional (DND), Cámara Remota en vivo, Gestos de encendido y OTA GitHub con APK única.
 - **Ruta:** `C:\APPs_Atigravity\APKs_Galaxy_Wearable\FlashWear` · **GitHub:** `https://github.com/WoRFReD/FlashWear`
 - **Stack:** Kotlin 1.9.22, Jetpack Compose (BOM 2024.02.01), Material 3, CameraX `1.3.1`, Play Services Wearable (`18.1.0`), `minSdk = 26`, `compileSdk/targetSdk = 34`, JDK 17, Gradle 8.6. Instalador inicial Windows: C# WPF .NET 8 (`installer-win/FlashWear_Installer.exe`, local, fuera de GitHub).
@@ -15,5 +15,5 @@
 - `installer-win/FlashWear_Installer.exe`: instalador Windows 1-clic (solo 1ª vez) por ADB Wi-Fi/USB que descarga la última Release de GitHub, instala en móvil+reloj y concede permisos.
 
 ## Último cambio y pendiente
-- **v1.10:** Eliminado el retraso de 3–4 s al despertar por gesto (disparo vía `fullScreenIntent` silencioso + `WakeLock` antes de soltar ventana) y extensión automática de ventana en mitad de gesto.
-- **Pendiente:** Verificar encendido instantáneo en el reloj del usuario.
+- **v1.11:** Corregida fuga de sensores en `GestureWakeService` (`SENSOR_DELAY_UI`, ventana 1,6 s con cierre garantizado + `ACTION_SCREEN_ON`), mejorado gesto **Sacudida Manga** y deshabilitados por ADB en el Watch4 los 9 paquetes innecesarios (Samsung Health, Health Services, Bixby, Samsung Pay, Google Wallet y Cámara Samsung).
+- **Pendiente:** Añadir casillas de limpieza opcional de batería en `FlashWear_Installer.exe` para el hermano si el usuario lo confirma.

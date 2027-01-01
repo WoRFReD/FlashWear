@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.11 (2027-01-01)
+- 🔵 `[OPTIMIZACION]` Corregida fuga de sensores en `GestureWakeService` (que mantenía acelerómetro y giroscopio abiertos a 50 Hz): ahora usa `SENSOR_DELAY_UI` (~16 Hz), ventana corta de 1,6 s con cierre garantizado por `WakeLock` de 2,4 s y cierre instantáneo al recibir `ACTION_SCREEN_ON`.
+- 🔴 `[CORRECCION]` Mejorado detector **Sacudida Manga** para disparar también con el giro hacia la esfera (`gz < -3.5`) tras el despertar de `wrist_tilt_gesture`.
+
 ## v1.10 (2026-12-31)
 - 🔴 `[CORRECCION]` Eliminado el retraso de 3–4 segundos al despertar la pantalla tras detectar el gesto: ahora `GestureWakeService` adquiere el `FULL_WAKE_LOCK` **antes** de cerrar la ventana de sensores y dispara `WakeScreenActivity` vía notificación silenciosa `fullScreenIntent` (`CATEGORY_ALARM`), logrando encendido instantáneo (<300 ms) y a brillo completo sin bloqueo BAL de Android 16.
 - 🔵 `[OPTIMIZACION]` Extensión automática de la ventana de sensores (+1,5 s) cuando el usuario está a mitad de un gesto (`stage >= 1` o impulso de manga) para no cortarlo nunca antes de terminar.
