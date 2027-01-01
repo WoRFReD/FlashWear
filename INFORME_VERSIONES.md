@@ -1,5 +1,8 @@
 # Informe de Versiones — FlashWear
 
+## v1.13 (2027-01-01)
+- 🟡 `[INTERFAZ]` Tarjeta **Alarmas en el reloj** unificada con el estilo de No molestar: añadido interruptor **ON/OFF** persistente para activar/desactivar la sincronización de alarmas y eliminado el botón redundante *Detener*, dejando solo **Probar alarma en el reloj**.
+
 ## v1.12 (2027-01-01)
 - 🟡 `[INTERFAZ]` Rediseño completo de la app móvil con barra de navegación inferior en 3 pestañas: **Inicio** (No molestar, Cámara remota, Alarmas y Gestos), **Ajustes** (OTA GitHub, envío al reloj con barra de progreso y permisos) y **Dev** (pestaña aislada temporal para Log en vivo, capturas x3 y exportación `.txt`).
 - 🔵 `[OPTIMIZACION]` `FlashWear_Installer.exe v1.06` ahora lleva embebidas dentro las APKs (`FlashWear.apk` + `FlashWear-wear.apk`) como recurso interno para instalación offline/inmediata, con fallback automático a la última Release de GitHub.

@@ -32,6 +32,8 @@ class AlarmNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
+        FlashWearState.initPrefs(this)
+        if (!FlashWearState.alarmSyncEnabled.value) return
         val notification = sbn.notification ?: return
 
         val isClockPkg = sbn.packageName in clockPackages

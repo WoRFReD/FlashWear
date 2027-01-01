@@ -21,6 +21,7 @@ object FlashWearState {
     private const val TAG = "FlashWear_Mobile"
     private const val PREFS_NAME = "flashwear_prefs"
     private const val KEY_DND_SYNC_ENABLED = "dnd_sync_enabled"
+    private const val KEY_ALARM_SYNC_ENABLED = "alarm_sync_enabled"
 
     const val PATH_ALARM_START = "/flashwear/alarm_start"
     const val PATH_ALARM_STOP = "/flashwear/alarm_stop"
@@ -74,6 +75,9 @@ object FlashWearState {
     private val _dndSyncEnabled = MutableStateFlow(true)
     val dndSyncEnabled: StateFlow<Boolean> = _dndSyncEnabled.asStateFlow()
 
+    private val _alarmSyncEnabled = MutableStateFlow(true)
+    val alarmSyncEnabled: StateFlow<Boolean> = _alarmSyncEnabled.asStateFlow()
+
     private val _isPhoneDndOn = MutableStateFlow(false)
     val isPhoneDndOn: StateFlow<Boolean> = _isPhoneDndOn.asStateFlow()
 
@@ -103,9 +107,17 @@ object FlashWearState {
     fun initPrefs(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         _dndSyncEnabled.value = prefs.getBoolean(KEY_DND_SYNC_ENABLED, true)
+        _alarmSyncEnabled.value = prefs.getBoolean(KEY_ALARM_SYNC_ENABLED, true)
         _gestureMode.value = prefs.getString(KEY_GESTURE_MODE, "OFF") ?: "OFF"
         _gestureSens.value = prefs.getInt(KEY_GESTURE_SENS, 1)
         refreshLocalDndState(context)
+    }
+
+    fun setAlarmSyncEnabled(context: Context, enabled: Boolean) {
+        _alarmSyncEnabled.value = enabled
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_ALARM_SYNC_ENABLED, enabled).apply()
+        logEvent("Sincronización Alarmas: ${if (enabled) "ACTIVADA" else "DESACTIVADA"}")
     }
 
     fun setDndSyncEnabled(context: Context, enabled: Boolean) {

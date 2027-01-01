@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 
-private const val APP_VERSION = "1.12"
+private const val APP_VERSION = "1.13"
 
 class MainActivity : ComponentActivity() {
 
@@ -132,6 +132,7 @@ private fun FlashWearAppScaffold(
     val nodes by FlashWearState.connectedNodes.collectAsState()
     val lastEvent by FlashWearState.lastEvent.collectAsState()
     val dndSyncEnabled by FlashWearState.dndSyncEnabled.collectAsState()
+    val alarmSyncEnabled by FlashWearState.alarmSyncEnabled.collectAsState()
     val isPhoneDndOn by FlashWearState.isPhoneDndOn.collectAsState()
     val gestureMode by FlashWearState.gestureMode.collectAsState()
     val gestureSens by FlashWearState.gestureSens.collectAsState()
@@ -272,6 +273,7 @@ private fun FlashWearAppScaffold(
                 0 -> HomeTabContent(
                     context = context,
                     dndSyncEnabled = dndSyncEnabled,
+                    alarmSyncEnabled = alarmSyncEnabled,
                     isPhoneDndOn = isPhoneDndOn,
                     gestureMode = gestureMode,
                     gestureSens = gestureSens,
@@ -361,6 +363,7 @@ private fun FlashWearAppScaffold(
 private fun HomeTabContent(
     context: Context,
     dndSyncEnabled: Boolean,
+    alarmSyncEnabled: Boolean,
     isPhoneDndOn: Boolean,
     gestureMode: String,
     gestureSens: Int,
@@ -429,39 +432,51 @@ private fun HomeTabContent(
         }
     }
 
-    // 3. Alarmas sincronizadas
+    // 3. Alarmas sincronizadas (Switch ON/OFF + botón Probar)
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(icon = Icons.Default.Alarm, tint = Color(0xFFF59E0B))
-                Column {
-                    Text("Alarmas en el reloj", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Reloj de Google → pantalla completa con Parar y Posponer", color = Color(0xFF94A3B8), fontSize = 12.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IconBadge(
+                        icon = Icons.Default.Alarm,
+                        tint = if (alarmSyncEnabled) Color(0xFFF59E0B) else Color(0xFF94A3B8)
+                    )
+                    Column {
+                        Text("Alarmas en el reloj", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(
+                            text = if (alarmSyncEnabled) "Reloj de Google → pantalla completa con Parar/Posponer" else "Sincronización de alarmas pausada",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
+                        )
+                    }
                 }
+                Switch(
+                    checked = alarmSyncEnabled,
+                    onCheckedChange = { FlashWearState.setAlarmSyncEnabled(context, it) }
+                )
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (alarmSyncEnabled) {
                 Button(
                     onClick = {
                         FlashWearState.sendToWatch(context, FlashWearState.PATH_ALARM_START, "Alarma de prueba|Pulsa Parar o Posponer")
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A), contentColor = Color(0xFF38BDF8))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A), contentColor = Color(0xFFF59E0B))
                 ) {
-                    Text("Probar alarma", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
-                OutlinedButton(
-                    onClick = {
-                        FlashWearState.sendToWatch(context, FlashWearState.PATH_ALARM_STOP, "")
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Detener", color = Color(0xFFF87171), fontSize = 13.sp)
+                    Text("Probar alarma en el reloj", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
             }
         }
