@@ -17,6 +17,7 @@ Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://yout
 
 | Versión | Fecha | Cambios |
 | :--- | :--- | :--- |
+| **1.14** | 2027-01-01 | 🔵 Muestreo 50 Hz solo dentro de la ventana segura de 1,6 s + 🔴 afinado fino de **Doble Giro** (3 alternancias) y **Sacudida Manga**. |
 | **1.13** | 2027-01-01 | 🟡 Añadido interruptor **ON/OFF** en la tarjeta de Alarmas (igual que No molestar) y eliminado el botón redundante *Detener*. |
 | **1.12** | 2027-01-01 | 🟡 Rediseño visual móvil con 3 pestañas (**Inicio**, **Ajustes**, **Dev** temporal) y `FlashWear_Installer.exe v1.06` con APKs embebidas internamente. |
 | **1.11** | 2027-01-01 | 🔵 Corregido consumo de batería en `GestureWakeService` (16 Hz, ventana 1,6 s con cierre garantizado + `ACTION_SCREEN_ON`) y 🔴 mejorado el gesto **Sacudida Manga**. |

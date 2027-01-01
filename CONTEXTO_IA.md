@@ -1,4 +1,4 @@
-# FlashWear (v1.13)
+# FlashWear (v1.14)
 - **Propósito:** Suite puente Móvil + Wear OS (by WoRFReD · FlashChip) para Galaxy Watch en móviles no-Samsung: Alarmas de Reloj de Google, No molestar bidireccional (DND), Cámara Remota en vivo, Gestos de encendido y OTA GitHub con APK única.
 - **Ruta:** `C:\APPs_Atigravity\APKs_Galaxy_Wearable\FlashWear` · **GitHub:** `https://github.com/WoRFReD/FlashWear`
 - **Stack:** Kotlin 1.9.22, Jetpack Compose (BOM 2024.02.01), Material 3, CameraX `1.3.1`, Play Services Wearable (`18.1.0`), `minSdk = 26`, `compileSdk/targetSdk = 34`, JDK 17, Gradle 8.6. Instalador inicial Windows: C# WPF .NET 8 (`installer-win/FlashWear_Installer.exe`, local, fuera de GitHub).
@@ -15,5 +15,5 @@
 - `installer-win/FlashWear_Installer.exe`: instalador Windows 1-clic (solo 1ª vez) por ADB Wi-Fi/USB que descarga la última Release de GitHub, instala en móvil+reloj y concede permisos.
 
 ## Último cambio y pendiente
-- **v1.13:** Interruptor **ON/OFF** persistente en la tarjeta de Alarmas (eliminado botón *Detener*) + `FlashWear_Installer.exe v1.07` con `v1.13` embebida.
-- **Pendiente:** Eliminar la pestaña `Dev` cuando el usuario dé por definitivos los gestos.
+- **v1.14:** Muestreo 50 Hz dentro de ventana segura de 1,6 s (0 fugas) + afinado de Doble Giro (3 alternancias `gx`) y Sacudida Manga.
+- **Pendiente:** Eliminar la pestaña `Dev` cuando el usuario confirme que los gestos quedan definitivos.

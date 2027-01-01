@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.14 (2027-01-01)
+- 🔵 `[OPTIMIZACION]` Restaurado muestreo de 50 Hz (`SENSOR_DELAY_GAME`) únicamente dentro de la ventana segura de 1,6 s (cierre garantizado, sin fugas de batería) para no perder picos rápidos de 60 ms en **Doble Giro** ni en **Sacudida Manga**.
+- 🔴 `[CORRECCION]` Afinada detección de **Doble Giro** (3 alternancias fuertes en `gx`) y **Sacudida Manga** (`ax < -7.5` o `gz < -3.2` → postura mirando esfera `ay > 2.5, az > 3.5`).
+
 ## v1.13 (2027-01-01)
 - 🟡 `[INTERFAZ]` Tarjeta **Alarmas en el reloj** unificada con el estilo de No molestar: añadido interruptor **ON/OFF** persistente para activar/desactivar la sincronización de alarmas y eliminado el botón redundante *Detener*, dejando solo **Probar alarma en el reloj**.
 

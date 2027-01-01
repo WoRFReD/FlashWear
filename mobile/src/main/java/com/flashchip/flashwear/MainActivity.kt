@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 
-private const val APP_VERSION = "1.13"
+private const val APP_VERSION = "1.14"
 
 class MainActivity : ComponentActivity() {
 
