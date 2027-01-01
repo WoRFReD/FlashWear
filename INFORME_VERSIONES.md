@@ -1,5 +1,10 @@
 # Informe de Versiones — FlashWear
 
+## v1.16 (2027-01-01)
+- 🔴 `[CORRECCION]` Eliminados los falsos encendidos de **Sacudida Manga** al conducir o girar el volante: sustituida la suma Manhattan (`|ax|+|ay|+|az|`) por norma euclídea real (`sqrt(ax²+ay²+az²) > 20.5 m/s²`, >2G) para que la gravedad inclinada nunca dispare falsos positivos.
+- 🔴 `[CORRECCION]` Corregido encendido ocasional a media luz: `fullScreenIntent` ahora se lanza **antes** del `SCREEN_BRIGHT_WAKE_LOCK` (mientras la pantalla sigue apagada) para que One UI lance siempre `WakeScreenActivity` (400 ms) a brillo completo.
+- 🟢 `[NUEVA_FUNCION]` Arranque automático de `GestureWakeService` tras actualizar la APK o reiniciar el reloj (`BootAndUpdateReceiver` con `BOOT_COMPLETED` + `MY_PACKAGE_REPLACED`), sin necesidad de abrir la app en el reloj.
+
 ## v1.15 (2027-01-01)
 - 🔴 `[CORRECCION]` Corregido **Doble Giro**: ahora dispara con 2 alternancias opuestas fuertes en `gx` dentro de la ventana de 1,6 s (porque el primer medio giro ya es el que despierta el sensor `wrist_tilt_gesture`). Antes exigía 3 alternancias y se quedaba en `stage=3` tras `-13.7 → +25.5 rad/s`.
 - 🔵 `[OPTIMIZACION]` Mejorado **Sacudida Manga** (detección también por pico de aceleración total + registro de `ACCEL` en el Log en vivo).

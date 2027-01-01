@@ -17,6 +17,7 @@ Suite puente **Móvil + Wear OS** de **FlashChip** (`by WoRFReD • https://yout
 
 | Versión | Fecha | Cambios |
 | :--- | :--- | :--- |
+| **1.16** | 2027-01-01 | 🔴 Eliminados falsos encendidos de **Sacudida Manga** al conducir (norma euclídea >2G), 🔴 corregido orden de `fullScreenIntent` para evitar media luz y 🟢 añadido arranque automático tras actualizar/reiniciar el reloj (`BootAndUpdateReceiver`). |
 | **1.15** | 2027-01-01 | 🔴 Corregido **Doble Giro** (2 alternancias opuestas en ventana tras `wrist_tilt`, eliminando el bloqueo en `stage=3`) y 🔵 mejorado **Sacudida Manga** + log de acelerómetro. |
 | **1.14** | 2027-01-01 | 🔵 Muestreo 50 Hz solo dentro de la ventana segura de 1,6 s + 🔴 afinado fino de **Doble Giro** (3 alternancias) y **Sacudida Manga**. |
 | **1.13** | 2027-01-01 | 🟡 Añadido interruptor **ON/OFF** en la tarjeta de Alarmas (igual que No molestar) y eliminado el botón redundante *Detener*. |

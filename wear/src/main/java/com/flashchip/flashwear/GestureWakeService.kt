@@ -286,26 +286,22 @@ class GestureWakeService : Service(), SensorEventListener {
     }
 
     private fun processSleeveShake(now: Long, sens: Int) {
-        // Fase 1: sacudida/tirón (ax < umbral y gx > 4) O giro rápido hacia esfera (gz < umbral) O pico fuerte de aceleración
-        // Fase 2 (80..950ms después): postura mirando la esfera (ay > 2.0, az > 3.0)
+        // Fase 1: sacudida REAL (>2G en norma euclídea, ya que la gravedad quieta siempre es 9.8 m/s²)
+        // O tirón lateral fuerte (ax < umbral y gx > 5.5). Girar un volante suavemente nunca pasa de ~12 m/s².
+        // Fase 2 (120..950ms después): postura mirando la esfera (ay > 2.5, az > 4.0)
         val axThresh = when (sens) {
-            0 -> -9.5f
-            2 -> -5.5f
-            else -> -7.0f
+            0 -> -13.5f
+            2 -> -9.5f
+            else -> -11.5f
         }
-        val gzNegThresh = when (sens) {
-            0 -> -4.0f
-            2 -> -2.2f
-            else -> -2.8f
-        }
-        val jerkThresh = when (sens) {
-            0 -> 22.0f
-            2 -> 15.5f
-            else -> 18.0f
+        val magThresh = when (sens) {
+            0 -> 23.5f
+            2 -> 17.5f
+            else -> 20.5f
         }
 
-        val totalAccel = kotlin.math.abs(lastAx) + kotlin.math.abs(lastAy) + kotlin.math.abs(lastAz)
-        val hitImpulse = (lastAx < axThresh && lastGx > 4.0f) || (lastGz < gzNegThresh) || (totalAccel > jerkThresh)
+        val euclidMag = kotlin.math.sqrt(lastAx * lastAx + lastAy * lastAy + lastAz * lastAz)
+        val hitImpulse = (lastAx < axThresh && lastGx > 5.5f) || (euclidMag > magThresh)
         if (hitImpulse && sleeveImpulseAt == 0L) {
             sleeveImpulseAt = now
             extendActiveWindow()
@@ -313,9 +309,9 @@ class GestureWakeService : Service(), SensorEventListener {
             val dt = now - sleeveImpulseAt
             if (dt > 950L) {
                 sleeveImpulseAt = 0L
-            } else if (dt >= 80L && lastAy > 2.0f && lastAz > 3.0f && lastAx in -6.5f..4.0f) {
+            } else if (dt >= 120L && lastAy > 2.5f && lastAz > 4.0f && lastAx in -6.0f..3.5f) {
                 sleeveImpulseAt = 0L
-                triggerScreenWake("Sacudida manga (dt=${dt}ms)")
+                triggerScreenWake("Sacudida manga (dt=${dt}ms, g=${"%.1f".format(euclidMag)})")
             }
         }
     }
@@ -325,18 +321,7 @@ class GestureWakeService : Service(), SensorEventListener {
         WearBridgeClient.logWatchEvent("WAKE -> $reason")
         LiveGestureLogger.add("TRIGGER_WAKE -> $reason | before display=${LiveGestureLogger.getDisplayStateName(this)}")
 
-        try {
-            @Suppress("DEPRECATION")
-            val wl = powerManager.newWakeLock(
-                PowerManager.FULL_WAKE_LOCK or
-                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                    PowerManager.ON_AFTER_RELEASE,
-                "FlashWear:GestureWake"
-            )
-            wl.acquire(3000L)
-        } catch (_: Exception) {
-        }
-
+        // 1º: Disparar fullScreenIntent MIENTRAS la pantalla sigue apagada para que Android SIEMPRE lance WakeScreenActivity a brillo completo
         try {
             val intent = Intent(this, WakeScreenActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
@@ -363,13 +348,26 @@ class GestureWakeService : Service(), SensorEventListener {
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setSilent(true)
                 .setAutoCancel(true)
-                .setTimeoutAfter(500L)
+                .setTimeoutAfter(600L)
                 .setFullScreenIntent(pi, true)
                 .build()
             nm.notify(WAKE_NOTIF_ID, notif)
             try { startActivity(intent) } catch (_: Exception) {}
         } catch (e: Exception) {
             LiveGestureLogger.add("WAKE_ACTIVITY_ERR: ${e.message}")
+        }
+
+        // 2º: Respaldo con SCREEN_BRIGHT_WAKE_LOCK para asegurar brillo completo inmediato
+        try {
+            @Suppress("DEPRECATION")
+            val wl = powerManager.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "FlashWear:GestureWake"
+            )
+            wl.acquire(4000L)
+        } catch (_: Exception) {
         }
 
         closeActiveSensorWindow()

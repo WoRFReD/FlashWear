@@ -33,6 +33,6 @@ class WakeScreenActivity : Activity() {
         Handler(Looper.getMainLooper()).postDelayed({
             finish()
             overridePendingTransition(0, 0)
-        }, 200L)
+        }, 400L)
     }
 }
