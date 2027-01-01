@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.12 (2027-01-01)
+- 🟡 `[INTERFAZ]` Rediseño completo de la app móvil con barra de navegación inferior en 3 pestañas: **Inicio** (No molestar, Cámara remota, Alarmas y Gestos), **Ajustes** (OTA GitHub, envío al reloj con barra de progreso y permisos) y **Dev** (pestaña aislada temporal para Log en vivo, capturas x3 y exportación `.txt`).
+- 🔵 `[OPTIMIZACION]` `FlashWear_Installer.exe v1.06` ahora lleva embebidas dentro las APKs (`FlashWear.apk` + `FlashWear-wear.apk`) como recurso interno para instalación offline/inmediata, con fallback automático a la última Release de GitHub.
+
 ## v1.11 (2027-01-01)
 - 🔵 `[OPTIMIZACION]` Corregida fuga de sensores en `GestureWakeService` (que mantenía acelerómetro y giroscopio abiertos a 50 Hz): ahora usa `SENSOR_DELAY_UI` (~16 Hz), ventana corta de 1,6 s con cierre garantizado por `WakeLock` de 2,4 s y cierre instantáneo al recibir `ACTION_SCREEN_ON`.
 - 🔴 `[CORRECCION]` Mejorado detector **Sacudida Manga** para disparar también con el giro hacia la esfera (`gz < -3.5`) tras el despertar de `wrist_tilt_gesture`.

@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
                         startActivity(
                             Intent(this, AlarmRingActivity::class.java).apply {
                                 putExtra(AlarmRingActivity.EXTRA_TITLE, "Prueba local")
-                                putExtra(AlarmRingActivity.EXTRA_SUBTITLE, "FlashWear v1.11")
+                                putExtra(AlarmRingActivity.EXTRA_SUBTITLE, "FlashWear v1.12")
                             }
                         )
                     }
@@ -128,7 +128,7 @@ private fun WearHomeScreen(
                     Text("Alarma", fontSize = 10.sp)
                 }
             }
-            Text("FlashChip · v1.11", color = Color(0xFF64748B), fontSize = 9.sp)
+            Text("FlashChip · v1.12", color = Color(0xFF64748B), fontSize = 9.sp)
         }
     }
 }
