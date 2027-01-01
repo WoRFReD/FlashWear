@@ -143,7 +143,7 @@ class GestureWakeService : Service(), SensorEventListener {
             isActiveWindowOpen = true
             twistStage = 0
             sleeveImpulseAt = 0L
-            LiveGestureLogger.add("WINDOW_OPEN (1.6s UI)")
+            LiveGestureLogger.add("WINDOW_OPEN (1.6s 50Hz)")
 
             try {
                 if (activeWindowWakeLock == null) {
@@ -242,7 +242,7 @@ class GestureWakeService : Service(), SensorEventListener {
                 lastAx = event.values[0]
                 lastAy = event.values[1]
                 lastAz = event.values[2]
-                if (lastAx < -6.5f) {
+                if (kotlin.math.abs(lastAx) > 5.5f || lastAy > 10.5f || lastAz > 10.5f) {
                     LiveGestureLogger.add("ACCEL ax=${"%.1f".format(lastAx)} ay=${"%.1f".format(lastAy)} az=${"%.1f".format(lastAz)} imp=${sleeveImpulseAt > 0}")
                 }
                 if (mode == MODE_SHAKE_TILT || mode == MODE_BOTH) {
@@ -253,9 +253,9 @@ class GestureWakeService : Service(), SensorEventListener {
     }
 
     private fun processDoubleTwist(gx: Float, now: Long, sens: Int) {
-        // 3 alternancias fuertes de signo en gx (si wrist_tilt llegó tras el 1er giro, no se pierde!)
+        // 2 alternancias fuertes de signo opuesto dentro de la ventana (el 1er medio giro ya despertó type=26)
         val thresh = when (sens) {
-            0 -> 11.5f
+            0 -> 12.0f
             2 -> 6.5f
             else -> 9.0f
         }
@@ -266,29 +266,19 @@ class GestureWakeService : Service(), SensorEventListener {
 
         when (twistStage) {
             0 -> if (gx < -thresh) {
-                twistStage = 1 // esperando positivo
+                twistStage = 1 // primer pico negativo, esperando giro positivo fuerte
                 twistStageAt = now
                 extendActiveWindow()
             } else if (gx > thresh) {
-                twistStage = 2 // esperando negativo
+                twistStage = 2 // primer pico positivo, esperando giro negativo fuerte
                 twistStageAt = now
                 extendActiveWindow()
             }
-            1 -> if (gx > thresh) {
-                twistStage = 3 // ya lleva - y +, falta 1 cambio fuerte más
-                twistStageAt = now
-                extendActiveWindow()
-            }
-            2 -> if (gx < -thresh) {
-                twistStage = 4 // ya lleva + y -, falta 1 cambio fuerte más
-                twistStageAt = now
-                extendActiveWindow()
-            }
-            3 -> if (gx < -thresh) {
+            1 -> if (gx > thresh && (now - twistStageAt >= 40L)) {
                 twistStage = 0
                 triggerScreenWake("Doble giro (gx=${"%.1f".format(gx)})")
             }
-            4 -> if (gx > thresh) {
+            2 -> if (gx < -thresh && (now - twistStageAt >= 40L)) {
                 twistStage = 0
                 triggerScreenWake("Doble giro (gx=${"%.1f".format(gx)})")
             }
@@ -296,20 +286,26 @@ class GestureWakeService : Service(), SensorEventListener {
     }
 
     private fun processSleeveShake(now: Long, sens: Int) {
-        // Fase 1: tirón (ax < -7.5 y gx > 5.0) O rotación rápida hacia esfera (gz < -3.0)
-        // Fase 2 (100..950ms después): postura mirando la esfera (ay > 2.5, az > 3.5, ax en [-6.0, 3.0])
+        // Fase 1: sacudida/tirón (ax < umbral y gx > 4) O giro rápido hacia esfera (gz < umbral) O pico fuerte de aceleración
+        // Fase 2 (80..950ms después): postura mirando la esfera (ay > 2.0, az > 3.0)
         val axThresh = when (sens) {
-            0 -> -10.0f
-            2 -> -6.0f
-            else -> -7.5f
+            0 -> -9.5f
+            2 -> -5.5f
+            else -> -7.0f
         }
         val gzNegThresh = when (sens) {
-            0 -> -4.2f
-            2 -> -2.5f
-            else -> -3.2f
+            0 -> -4.0f
+            2 -> -2.2f
+            else -> -2.8f
+        }
+        val jerkThresh = when (sens) {
+            0 -> 22.0f
+            2 -> 15.5f
+            else -> 18.0f
         }
 
-        val hitImpulse = (lastAx < axThresh && lastGx > 5.0f) || (lastGz < gzNegThresh)
+        val totalAccel = kotlin.math.abs(lastAx) + kotlin.math.abs(lastAy) + kotlin.math.abs(lastAz)
+        val hitImpulse = (lastAx < axThresh && lastGx > 4.0f) || (lastGz < gzNegThresh) || (totalAccel > jerkThresh)
         if (hitImpulse && sleeveImpulseAt == 0L) {
             sleeveImpulseAt = now
             extendActiveWindow()
@@ -317,7 +313,7 @@ class GestureWakeService : Service(), SensorEventListener {
             val dt = now - sleeveImpulseAt
             if (dt > 950L) {
                 sleeveImpulseAt = 0L
-            } else if (dt >= 100L && lastAy > 2.5f && lastAz > 3.5f && lastAx in -6.0f..3.0f) {
+            } else if (dt >= 80L && lastAy > 2.0f && lastAz > 3.0f && lastAx in -6.5f..4.0f) {
                 sleeveImpulseAt = 0L
                 triggerScreenWake("Sacudida manga (dt=${dt}ms)")
             }

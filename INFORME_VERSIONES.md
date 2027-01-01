@@ -1,5 +1,9 @@
 # Informe de Versiones — FlashWear
 
+## v1.15 (2027-01-01)
+- 🔴 `[CORRECCION]` Corregido **Doble Giro**: ahora dispara con 2 alternancias opuestas fuertes en `gx` dentro de la ventana de 1,6 s (porque el primer medio giro ya es el que despierta el sensor `wrist_tilt_gesture`). Antes exigía 3 alternancias y se quedaba en `stage=3` tras `-13.7 → +25.5 rad/s`.
+- 🔵 `[OPTIMIZACION]` Mejorado **Sacudida Manga** (detección también por pico de aceleración total + registro de `ACCEL` en el Log en vivo).
+
 ## v1.14 (2027-01-01)
 - 🔵 `[OPTIMIZACION]` Restaurado muestreo de 50 Hz (`SENSOR_DELAY_GAME`) únicamente dentro de la ventana segura de 1,6 s (cierre garantizado, sin fugas de batería) para no perder picos rápidos de 60 ms en **Doble Giro** ni en **Sacudida Manga**.
 - 🔴 `[CORRECCION]` Afinada detección de **Doble Giro** (3 alternancias fuertes en `gx`) y **Sacudida Manga** (`ax < -7.5` o `gz < -3.2` → postura mirando esfera `ay > 2.5, az > 3.5`).
