@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 
-private const val APP_VERSION = "1.16"
+private const val APP_VERSION = "1.17"
 
 class MainActivity : ComponentActivity() {
 
@@ -482,38 +482,45 @@ private fun HomeTabContent(
         }
     }
 
-    // 4. Gestos de encendido en el reloj
+    // 4. Gesto de encendido en el reloj (solo Doble Giro, máximo ahorro de batería)
+    val doubleTwistEnabled = gestureMode != "OFF"
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(icon = Icons.Default.Vibration, tint = Color(0xFF22C55E))
-                Column {
-                    Text("Gesto de encendido", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Despierta el reloj sin encenderlo trabajando con las manos", color = Color(0xFF94A3B8), fontSize = 12.sp)
-                }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("OFF" to "Off", "DOUBLE_TWIST" to "2x Giro", "SHAKE_TILT" to "Manga", "BOTH" to "Ambos").forEach { (key, label) ->
-                    val selected = gestureMode == key
-                    Button(
-                        onClick = { FlashWearState.setGestureConfig(context, key, gestureSens) },
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selected) Color(0xFF38BDF8) else Color(0xFF0F172A),
-                            contentColor = if (selected) Color(0xFF0F172A) else Color.White
-                        ),
-                        modifier = Modifier.weight(1f).height(36.dp)
-                    ) {
-                        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IconBadge(
+                        icon = Icons.Default.Vibration,
+                        tint = if (doubleTwistEnabled) Color(0xFF22C55E) else Color(0xFF94A3B8)
+                    )
+                    Column {
+                        Text("Doble giro de muñeca", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(
+                            text = if (doubleTwistEnabled) "Gira atrás y vuelve hacia tu cara · Bajo consumo (0,01 mA)" else "Encendido por gesto desactivado",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 12.sp
+                        )
                     }
                 }
+                Switch(
+                    checked = doubleTwistEnabled,
+                    onCheckedChange = { enabled ->
+                        FlashWearState.setGestureConfig(context, if (enabled) "DOUBLE_TWIST" else "OFF", gestureSens)
+                    }
+                )
             }
-            if (gestureMode != "OFF") {
+            if (doubleTwistEnabled) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -523,7 +530,7 @@ private fun HomeTabContent(
                     listOf(0 to "Baja", 1 to "Media", 2 to "Alta").forEach { (lvl, lbl) ->
                         val sel = gestureSens == lvl
                         OutlinedButton(
-                            onClick = { FlashWearState.setGestureConfig(context, gestureMode, lvl) },
+                            onClick = { FlashWearState.setGestureConfig(context, "DOUBLE_TWIST", lvl) },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (sel) Color(0xFF334155) else Color.Transparent,

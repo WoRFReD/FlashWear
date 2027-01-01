@@ -1,5 +1,10 @@
 # Informe de Versiones — FlashWear
 
+## v1.17 (2027-01-01)
+- 🔴 `[CORRECCION]` **Doble giro direccional exacto**: ahora solo despierta la pantalla al completar el giro **de vuelta hacia tu cara (`gx > +umbral`)** tras girar atrás (`gx < -umbral`), evitando que se encienda a mitad del gesto mientras giras hacia atrás.
+- 🔵 `[OPTIMIZACION]` Eliminado el modo *Sacudida Manga* y desactivado completamente el acelerómetro (`0,25 mA`) en la ventana de gestos: ahora solo abre el giroscopio (`0,07 mA`) durante 1,6 s (~78% menos consumo en ventana).
+- 🟡 `[INTERFAZ]` Tarjeta **Doble giro de muñeca** unificada con interruptor **ON/OFF** + selector de sensibilidad (`Baja / Media / Alta`), igual que No molestar y Alarmas.
+
 ## v1.16 (2027-01-01)
 - 🔴 `[CORRECCION]` Eliminados los falsos encendidos de **Sacudida Manga** al conducir o girar el volante: sustituida la suma Manhattan (`|ax|+|ay|+|az|`) por norma euclídea real (`sqrt(ax²+ay²+az²) > 20.5 m/s²`, >2G) para que la gravedad inclinada nunca dispare falsos positivos.
 - 🔴 `[CORRECCION]` Corregido encendido ocasional a media luz: `fullScreenIntent` ahora se lanza **antes** del `SCREEN_BRIGHT_WAKE_LOCK` (mientras la pantalla sigue apagada) para que One UI lance siempre `WakeScreenActivity` (400 ms) a brillo completo.

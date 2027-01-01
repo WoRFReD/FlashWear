@@ -54,16 +54,12 @@ class GestureWakeService : Service(), SensorEventListener {
     private var activeWindowWakeLock: PowerManager.WakeLock? = null
     private var isActiveWindowOpen = false
 
-    private var lastAx = 0f
-    private var lastAy = 0f
-    private var lastAz = 0f
     private var lastGx = 0f
     private var lastGz = 0f
 
     private var twistStage = 0
     private var twistStageAt = 0L
 
-    private var sleeveImpulseAt = 0L
     private var lastWakeAt = 0L
 
     private val closeWindowRunnable = Runnable {
@@ -142,8 +138,7 @@ class GestureWakeService : Service(), SensorEventListener {
         if (!isActiveWindowOpen) {
             isActiveWindowOpen = true
             twistStage = 0
-            sleeveImpulseAt = 0L
-            LiveGestureLogger.add("WINDOW_OPEN (1.6s 50Hz)")
+            LiveGestureLogger.add("WINDOW_OPEN (1.6s 50Hz GYRO)")
 
             try {
                 if (activeWindowWakeLock == null) {
@@ -159,10 +154,8 @@ class GestureWakeService : Service(), SensorEventListener {
             } catch (_: Exception) {
             }
 
-            // SENSOR_DELAY_GAME (~50 Hz, 20ms) solo durante 1.6s con cierre garantizado: no pierde picos de 60ms y casi no gasta pila
-            val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            // Solo giroscopio (0.07 mA, 50 Hz) durante 1.6s con cierre garantizado (sin acelerómetro: 78% menos consumo)
             val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-            accel?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
             gyro?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         }
 
@@ -177,9 +170,7 @@ class GestureWakeService : Service(), SensorEventListener {
         isActiveWindowOpen = false
         LiveGestureLogger.add("WINDOW_CLOSE")
 
-        val accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val gyro = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-        accel?.let { sensorManager.unregisterListener(this, it) }
         gyro?.let { sensorManager.unregisterListener(this, it) }
 
         try {
@@ -224,94 +215,42 @@ class GestureWakeService : Service(), SensorEventListener {
         val mode = WearBridgeClient.getGestureMode(this)
         val sens = WearBridgeClient.getGestureSensitivity(this) // 0=Baja, 1=Media, 2=Alta
 
-        when (event.sensor.type) {
-            Sensor.TYPE_GYROSCOPE -> {
-                lastGx = event.values[0]
-                lastGz = event.values[2]
-                if (kotlin.math.abs(lastGx) > 5.0f || kotlin.math.abs(lastGz) > 3.5f) {
-                    LiveGestureLogger.add("GYRO gx=${"%.1f".format(lastGx)} gz=${"%.1f".format(lastGz)} stage=$twistStage")
-                }
-                if (mode == MODE_DOUBLE_TWIST || mode == MODE_BOTH) {
-                    processDoubleTwist(lastGx, now, sens)
-                }
-                if (mode == MODE_SHAKE_TILT || mode == MODE_BOTH) {
-                    processSleeveShake(now, sens)
-                }
+        if (event.sensor.type == Sensor.TYPE_GYROSCOPE) {
+            lastGx = event.values[0]
+            lastGz = event.values[2]
+            if (kotlin.math.abs(lastGx) > 5.0f || kotlin.math.abs(lastGz) > 3.5f) {
+                LiveGestureLogger.add("GYRO gx=${"%.1f".format(lastGx)} gz=${"%.1f".format(lastGz)} stage=$twistStage")
             }
-            Sensor.TYPE_ACCELEROMETER -> {
-                lastAx = event.values[0]
-                lastAy = event.values[1]
-                lastAz = event.values[2]
-                if (kotlin.math.abs(lastAx) > 5.5f || lastAy > 10.5f || lastAz > 10.5f) {
-                    LiveGestureLogger.add("ACCEL ax=${"%.1f".format(lastAx)} ay=${"%.1f".format(lastAy)} az=${"%.1f".format(lastAz)} imp=${sleeveImpulseAt > 0}")
-                }
-                if (mode == MODE_SHAKE_TILT || mode == MODE_BOTH) {
-                    processSleeveShake(now, sens)
-                }
+            if (mode != MODE_OFF) {
+                processDoubleTwist(lastGx, now, sens)
             }
         }
     }
 
     private fun processDoubleTwist(gx: Float, now: Long, sens: Int) {
-        // 2 alternancias fuertes de signo opuesto dentro de la ventana (el 1er medio giro ya despertó type=26)
+        // Solo despierta al completar el giro HACIA TU CARA (gx > +thresh) tras un giro hacia atrás (gx < -thresh).
+        // Así nunca se enciende mientras giras la muñeca hacia atrás ni al levantarla normalmente.
         val thresh = when (sens) {
-            0 -> 12.0f
+            0 -> 11.5f
             2 -> 6.5f
             else -> 9.0f
         }
 
-        if (twistStage > 0 && now - twistStageAt > 650L) {
+        if (twistStage > 0 && now - twistStageAt > 700L) {
             twistStage = 0
         }
 
         when (twistStage) {
             0 -> if (gx < -thresh) {
-                twistStage = 1 // primer pico negativo, esperando giro positivo fuerte
-                twistStageAt = now
-                extendActiveWindow()
-            } else if (gx > thresh) {
-                twistStage = 2 // primer pico positivo, esperando giro negativo fuerte
+                // Fase 1: giro hacia atrás (alejando la esfera)
+                twistStage = 1
                 twistStageAt = now
                 extendActiveWindow()
             }
-            1 -> if (gx > thresh && (now - twistStageAt >= 40L)) {
+            1 -> if (gx > thresh && (now - twistStageAt >= 50L)) {
+                // Fase 2: giro de vuelta hacia tu cara -> encender pantalla al instante
                 twistStage = 0
-                triggerScreenWake("Doble giro (gx=${"%.1f".format(gx)})")
-            }
-            2 -> if (gx < -thresh && (now - twistStageAt >= 40L)) {
-                twistStage = 0
-                triggerScreenWake("Doble giro (gx=${"%.1f".format(gx)})")
-            }
-        }
-    }
-
-    private fun processSleeveShake(now: Long, sens: Int) {
-        // Fase 1: sacudida REAL (>2G en norma euclídea, ya que la gravedad quieta siempre es 9.8 m/s²)
-        // O tirón lateral fuerte (ax < umbral y gx > 5.5). Girar un volante suavemente nunca pasa de ~12 m/s².
-        // Fase 2 (120..950ms después): postura mirando la esfera (ay > 2.5, az > 4.0)
-        val axThresh = when (sens) {
-            0 -> -13.5f
-            2 -> -9.5f
-            else -> -11.5f
-        }
-        val magThresh = when (sens) {
-            0 -> 23.5f
-            2 -> 17.5f
-            else -> 20.5f
-        }
-
-        val euclidMag = kotlin.math.sqrt(lastAx * lastAx + lastAy * lastAy + lastAz * lastAz)
-        val hitImpulse = (lastAx < axThresh && lastGx > 5.5f) || (euclidMag > magThresh)
-        if (hitImpulse && sleeveImpulseAt == 0L) {
-            sleeveImpulseAt = now
-            extendActiveWindow()
-        } else if (sleeveImpulseAt > 0L) {
-            val dt = now - sleeveImpulseAt
-            if (dt > 950L) {
-                sleeveImpulseAt = 0L
-            } else if (dt >= 120L && lastAy > 2.5f && lastAz > 4.0f && lastAx in -6.0f..3.5f) {
-                sleeveImpulseAt = 0L
-                triggerScreenWake("Sacudida manga (dt=${dt}ms, g=${"%.1f".format(euclidMag)})")
+                triggerScreenWake("Doble giro (gx=+${"%.1f".format(gx)})")
             }
         }
     }
